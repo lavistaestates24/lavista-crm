@@ -156,6 +156,43 @@
     font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted);
     margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--line);
   }
+
+  /* ---------- FINGERPRINT ---------- */
+  .gate .fp-btn{ background:transparent; color:var(--gold); border:1px solid var(--gold); margin-top:12px; display:none; }
+  .gate .fp-hint{ font-size:11.5px; color:var(--muted); margin-top:16px; max-width:270px; text-align:center; line-height:1.5; }
+  .fp-row{ font-size:11.5px; color:var(--muted); margin:-8px 0 16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .fp-row button{ background:none; border:1px solid var(--line); color:var(--gold); border-radius:14px; padding:5px 11px; font-size:11px; cursor:pointer; }
+
+  /* ---------- INCOME & PROFIT ---------- */
+  .field select{
+    width:100%; padding:10px 11px; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:4px; color:var(--cream); font-family:inherit; font-size:13.5px;
+  }
+  .sum-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+  .sum-card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:12px 14px; }
+  .sum-card.wide{ grid-column:1 / -1; }
+  .sum-card .k{ font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-bottom:6px; }
+  .sum-card .v{ font-family:'Georgia', serif; font-size:18px; font-weight:700; }
+  .sum-card .tag{ font-size:10.5px; letter-spacing:0.06em; text-transform:uppercase; margin-left:6px; font-family:'Trebuchet MS', sans-serif; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:16px; margin-bottom:18px; }
+  .card h3{ margin:0 0 12px; font-size:11.5px; text-transform:uppercase; letter-spacing:0.07em; color:var(--muted); font-weight:700; }
+  .biz{ padding:10px 0; border-bottom:1px solid var(--line); }
+  .biz:last-child{ border-bottom:none; padding-bottom:0; }
+  .biz .bn{ font-size:13px; font-weight:700; margin-bottom:5px; }
+  .biz .bv{ display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); flex-wrap:wrap; }
+  .opt-row{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .opt-row .lbl2{ font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-right:2px; }
+  .chip{ padding:6px 11px; border:1px solid var(--line); border-radius:14px; font-size:11.5px; cursor:pointer; color:var(--muted); background:transparent; font-family:inherit; }
+  .chip.on{ background:var(--gold); color:#fff; border-color:var(--gold); font-weight:700; }
+  .chk{ font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-bottom:12px; cursor:pointer; }
+  table.trend{ width:100%; border-collapse:collapse; font-size:12px; }
+  table.trend th{ text-align:right; font-size:9.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); padding:6px 4px; border-bottom:1px solid var(--line); font-weight:700; }
+  table.trend td{ text-align:right; padding:9px 4px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  table.trend th:first-child, table.trend td:first-child{ text-align:left; white-space:normal; }
+  table.trend tr.avg td{ font-weight:700; border-top:2px solid var(--gold); border-bottom:none; }
+  .note{ font-size:11px; color:var(--muted); line-height:1.5; margin-top:10px; }
+  .setup-box{ background:var(--panel); border:1px dashed var(--gold); border-radius:6px; padding:14px; font-size:12px; line-height:1.6; }
+  .setup-box code{ display:block; white-space:pre-wrap; background:rgba(0,0,0,0.05); padding:10px; border-radius:4px; margin-top:8px; font-size:11px; }
 </style>
 </head>
 <body>
@@ -166,7 +203,9 @@
   <div class="sub">Private Ledger</div>
   <input type="password" id="pinInput" maxlength="6" inputmode="numeric" placeholder="••••">
   <button type="button" id="unlockBtn">Unlock</button>
+  <button type="button" class="fp-btn" id="fpUnlockBtn">🔐 Unlock with Fingerprint</button>
   <div class="err" id="gateErr"></div>
+  <div class="fp-hint" id="fpHint"></div>
 </div>
 
 <!-- APP -->
@@ -176,6 +215,8 @@
       <div class="title">Private Ledger</div>
       <div class="today" id="todayLabel"></div>
     </div>
+
+    <div class="fp-row" id="fpRow"></div>
 
     <div class="tabs" id="tabsRow"></div>
 
@@ -202,6 +243,18 @@
    );
    alter table deep_ledger enable row level security;
    create policy "public read/write" on deep_ledger for all using (true) with check (true);
+
+   -- Income table (for the "Income & Profit" tab) — run once:
+   create table if not exists deep_income (
+     id bigint generated always as identity primary key,
+     source text not null,
+     amount numeric not null,
+     remark text not null,
+     date date not null,
+     created_at timestamptz default now()
+   );
+   alter table deep_income enable row level security;
+   create policy "public read/write" on deep_income for all using (true) with check (true);
 
    ============================================================ */
 const SUPABASE_URL = "https://dfduzpsnzruzsdjipgww.supabase.co";
@@ -243,6 +296,19 @@ const CATEGORY_ACCENT = {
   "Lavista Marketing Expense": "#8A5AC0",
   "Lavista Marketing Salary":  "#5A6FC7"
 };
+// ---- Income & Profit tab ----
+const INCOME_TAB = "Income & Profit";
+CATEGORY_BG[INCOME_TAB] = "#F1F7E2";      // light lime
+CATEGORY_ACCENT[INCOME_TAB] = "#5E8A1F";
+const INCOME_SOURCES = ["Lavista Marketing", "Lavista Estate", "Amber Salon", "Other"];
+const BIZ_EXPENSE_CATS = {
+  "Lavista Marketing": ["Lavista Marketing Expense", "Lavista Marketing Salary"],
+  "Lavista Estate":    ["Lavista Estate Expense", "Lavista Estate Salary"],
+  "Amber Salon":       ["Amber Salon Expense", "Amber Salon Salary"]
+};
+const PERSONAL_CATS = ["Deep Personal Expense", "Deesa Home Expense"];
+const PROFIT_COLOR = '#2E7D4F', LOSS_COLOR = '#C0392B';
+
 function catColor(c){ return CATEGORY_ACCENT[c] || 'var(--gold)'; }
 function catBg(c){ return CATEGORY_BG[c] || '#1A1A1A'; }
 
@@ -260,7 +326,8 @@ function applyTheme(c){
 }
 
 let currentCategory = CATEGORIES[0];
-let currentMonth = new Date().toISOString().slice(0,7);
+const realMonth = (()=>{ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); })();
+let currentMonth = realMonth;
 
 function pad(n){ return n.toString().padStart(2,'0'); }
 function todayStr(){
@@ -279,26 +346,137 @@ document.getElementById('todayLabel').textContent =
 document.getElementById('unlockBtn').addEventListener('click', unlock);
 document.getElementById('pinInput').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') unlock(); });
 
+function openApp(){
+  document.getElementById('gateScreen').style.display = 'none';
+  document.getElementById('appScreen').classList.add('show');
+  init();
+}
+
 function unlock(){
   const val = document.getElementById('pinInput').value;
   if(val === LEDGER_PIN){
-    document.getElementById('gateScreen').style.display = 'none';
-    document.getElementById('appScreen').classList.add('show');
-    init();
+    openApp();
   } else {
     document.getElementById('gateErr').textContent = 'Wrong PIN.';
   }
 }
 
+// ---------- Fingerprint / Face ID unlock (WebAuthn) ----------
+// Optional shortcut for THIS phone only: after unlocking once with the PIN, tap
+// "Enable fingerprint unlock". Next time the phone's own fingerprint / Face ID
+// prompt can open the ledger. The PIN always keeps working as a fallback.
+const FP_KEY = 'deep_ledger_fp_cred';
+const fpSupported = !!(window.PublicKeyCredential && navigator.credentials);
+const isApple = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const BIO = isApple ? 'Face ID / Touch ID' : 'Fingerprint';
+function fpGet(){ try{ return localStorage.getItem(FP_KEY); }catch(e){ return null; } }
+function fpSet(v){ try{ if(v) localStorage.setItem(FP_KEY, v); else localStorage.removeItem(FP_KEY); }catch(e){} }
+
+function randomBuffer(len){ const b = new Uint8Array(len); crypto.getRandomValues(b); return b; }
+function base64urlToBuf(b64url){
+  const b64 = b64url.replace(/-/g,'+').replace(/_/g,'/');
+  const padding = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+  const str = atob(b64 + padding);
+  const bytes = new Uint8Array(str.length);
+  for(let i=0;i<str.length;i++) bytes[i] = str.charCodeAt(i);
+  return bytes.buffer;
+}
+
+// Creates a passkey (stored in iCloud Keychain on iPhone / Google Password Manager on Android).
+// It is a "discoverable" credential, so unlocking still works even if Safari/Chrome later
+// clears this site's saved data (iPhone Safari does that after a few weeks of not visiting).
+async function registerFp(){
+  const cred = await navigator.credentials.create({ publicKey: {
+    challenge: randomBuffer(32),
+    rp: { name: "Deep Sir Ledger", id: location.hostname },
+    user: { id: randomBuffer(16), name: "deep-sir", displayName: "Deep Sir" },
+    pubKeyCredParams: [ {type:"public-key", alg:-7}, {type:"public-key", alg:-257} ],
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required" },
+    timeout: 60000,
+    attestation: "none"
+  }});
+  return cred.id;
+}
+async function verifyFp(credentialId){
+  const publicKey = {
+    challenge: randomBuffer(32),
+    userVerification: "required",
+    timeout: 60000
+  };
+  // If this phone remembers the credential, ask for exactly that one; otherwise let the
+  // phone find the passkey itself.
+  if(credentialId) publicKey.allowCredentials = [{ type: "public-key", id: base64urlToBuf(credentialId) }];
+  await navigator.credentials.get({ publicKey });
+  return true;
+}
+
+async function fpUnlock(){
+  const err = document.getElementById('gateErr');
+  err.textContent = '';
+  try{
+    await verifyFp(fpGet());
+    openApp();
+  } catch(e){
+    err.textContent = (e && e.name === 'NotAllowedError')
+      ? `${BIO} was cancelled or no passkey was found on this phone. Use the PIN, then tap "Enable ${BIO} unlock" inside.`
+      : `${BIO} could not start here. Open this page in ${isApple ? 'Safari' : 'Chrome'} (not inside WhatsApp) or use the PIN.`;
+  }
+}
+document.getElementById('fpUnlockBtn').addEventListener('click', fpUnlock);
+
+function updateGateFp(){
+  const btn = document.getElementById('fpUnlockBtn');
+  const hint = document.getElementById('fpHint');
+  if(!fpSupported){
+    btn.style.display = 'none';
+    hint.textContent = `${BIO} is not available in this browser — open the link in ${isApple ? 'Safari' : 'Chrome'}, or use the PIN.`;
+    return;
+  }
+  btn.textContent = `🔐 Unlock with ${BIO}`;
+  btn.style.display = 'inline-block';
+  hint.textContent = fpGet() ? '' : `First time? Unlock with the PIN once, then tap "Enable ${BIO} unlock" inside.`;
+}
+
+function renderFpRow(msg){
+  const el = document.getElementById('fpRow');
+  if(!fpSupported){
+    el.innerHTML = `<span>${BIO} unlock is not supported in this browser — open the link in ${isApple ? 'Safari' : 'Chrome'}.</span>`;
+    return;
+  }
+  el.innerHTML = fpGet()
+    ? `<span>🔐 ${BIO} unlock is ON for this phone</span><button type="button" onclick="disableFingerprint()">Turn off</button>`
+    : `<button type="button" onclick="enableFingerprint()">🔐 Enable ${BIO} unlock on this phone</button>`;
+  if(msg) el.innerHTML += '<span>' + msg + '</span>';
+}
+async function enableFingerprint(){
+  try{
+    const id = await registerFp();
+    fpSet(id);
+    renderFpRow(`Done — next time you can unlock with ${BIO}.`);
+  } catch(e){
+    renderFpRow(isApple
+      ? 'Could not enable. Open this page in Safari (not inside WhatsApp), and make sure Face ID / Touch ID is on and iCloud Keychain (Settings → your name → iCloud → Passwords and Keychain) is switched on.'
+      : 'Could not enable. Make sure a screen lock / fingerprint is set on this phone and you are in Chrome (not WhatsApp).');
+  }
+}
+function disableFingerprint(){
+  fpSet(null);
+  renderFpRow(`${BIO} unlock turned off on this phone.`);
+  updateGateFp();
+}
+window.enableFingerprint = enableFingerprint;
+window.disableFingerprint = disableFingerprint;
+updateGateFp();
+
 // ---------- Tabs ----------
 function renderTabs(){
-  document.getElementById('tabsRow').innerHTML = CATEGORIES.map(c => {
+  document.getElementById('tabsRow').innerHTML = [...CATEGORIES, INCOME_TAB].map(c => {
     const col = catColor(c);
     const active = c === currentCategory;
     const style = active
       ? `background:${col}; color:#1a1a1a; border-color:${col}; font-weight:700;`
       : `border-color:${col}; color:${col};`;
-    return `<div class="tab" style="${style}" onclick="switchCategory('${c.replace(/'/g,"\\'")}')">${c}</div>`;
+    return `<div class="tab" style="${style}" onclick="switchCategory('${c.replace(/'/g,"\\'")}')">${c === INCOME_TAB ? '📈 ' : ''}${escHtml(c)}</div>`;
   }).join('');
 }
 function switchCategory(c){
@@ -307,7 +485,13 @@ function switchCategory(c){
   renderTabs();
   document.getElementById('historySection').style.display = 'none';
   document.getElementById('categorySection').style.display = 'block';
-  loadCategory();
+  if(c === INCOME_TAB){
+    document.getElementById('overviewSection').style.display = 'none';
+    loadIncome();
+  } else {
+    document.getElementById('overviewSection').style.display = 'block';
+    loadCategory();
+  }
 }
 window.switchCategory = switchCategory;
 
@@ -435,6 +619,281 @@ async function addEntry(){
   }
 }
 
+// ---------- Income & Profit tab ----------
+let incWindow = 6;            // months shown in the trend table (0 = all time)
+let incIncludeCurrent = true; // include the still-running current month in averages
+
+function monthAdd(m, delta){
+  const [y,mo] = m.split('-').map(Number);
+  const d = new Date(y, mo - 1 + delta, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+}
+function monthEnd(m){
+  const [y,mo] = m.split('-').map(Number);
+  return `${m}-${pad(new Date(y, mo, 0).getDate())}`;
+}
+function monthShort(m){
+  const [y,mo] = m.split('-').map(Number);
+  return new Date(y, mo-1, 1).toLocaleDateString('en-IN', {month:'short', year:'numeric'});
+}
+function pnl(n){
+  const good = n >= 0;
+  return `<span style="color:${good ? PROFIT_COLOR : LOSS_COLOR};">${good ? '+' : '−'}${fmtMoney(Math.abs(n))}</span>`;
+}
+function pnlTag(n){
+  return `<span class="tag" style="color:${n >= 0 ? PROFIT_COLOR : LOSS_COLOR};">${n >= 0 ? 'Profit' : 'Loss'}</span>`;
+}
+
+// Supabase returns max 1000 rows per request — page through so nothing is missed.
+async function fetchAll(table, startDate, endDate){
+  let all = [], from = 0;
+  const step = 1000;
+  while(true){
+    const { data, error } = await sb.from(table).select('*')
+      .gte('date', startDate).lte('date', endDate)
+      .order('date', {ascending:true}).order('id', {ascending:true})
+      .range(from, from + step - 1);
+    if(error) return { rows: all, error };
+    all = all.concat(data || []);
+    if(!data || data.length < step) break;
+    from += step;
+  }
+  return { rows: all, error: null };
+}
+
+const INCOME_SETUP_HTML = `
+  <div class="setup-box">
+    <b>One-time setup needed:</b> the income table is not created in Supabase yet.
+    Open Supabase → SQL Editor → paste this → Run, then reload this page.
+    <code>create table if not exists deep_income (
+  id bigint generated always as identity primary key,
+  source text not null,
+  amount numeric not null,
+  remark text not null,
+  date date not null,
+  created_at timestamptz default now()
+);
+alter table deep_income enable row level security;
+create policy "public read/write" on deep_income for all using (true) with check (true);</code>
+  </div>`;
+
+async function loadIncome(){
+  const wrap = document.getElementById('categorySection');
+  const col = catColor(INCOME_TAB);
+  wrap.innerHTML = `<div class="empty">Loading…</div>`;
+
+  const startMonth = incWindow ? monthAdd(currentMonth, -(incWindow - 1)) : '2000-01';
+  const startDate = startMonth + '-01';
+  const endDate = monthEnd(currentMonth);
+
+  const [incRes, expRes] = await Promise.all([
+    fetchAll('deep_income', startDate, endDate),
+    fetchAll('deep_ledger', startDate, endDate)
+  ]);
+
+  if(incRes.error){
+    const missing = incRes.error.code === '42P01' || /deep_income/i.test(incRes.error.message || '');
+    wrap.innerHTML = missing ? INCOME_SETUP_HTML : `<div class="empty">Could not load income data. Check your connection and try again.</div>`;
+    return;
+  }
+  if(expRes.error){
+    wrap.innerHTML = `<div class="empty">Could not load expense data. Check your connection and try again.</div>`;
+    return;
+  }
+  const incRows = incRes.rows, expRows = expRes.rows;
+
+  // ---- aggregate per month ----
+  const agg = {};
+  const slot = m => agg[m] || (agg[m] = {income:0, biz:0, personal:0, src:{}, cat:{}});
+  incRows.forEach(r => {
+    const a = slot(r.date.slice(0,7));
+    a.income += Number(r.amount);
+    a.src[r.source] = (a.src[r.source] || 0) + Number(r.amount);
+  });
+  expRows.forEach(r => {
+    const a = slot(r.date.slice(0,7));
+    a.cat[r.category] = (a.cat[r.category] || 0) + Number(r.amount);
+    if(PERSONAL_CATS.includes(r.category)) a.personal += Number(r.amount);
+    else a.biz += Number(r.amount);
+  });
+
+  // ---- months to list (newest first) ----
+  let months = [];
+  if(incWindow){
+    for(let i = 0; i < incWindow; i++) months.push(monthAdd(currentMonth, -i));
+  } else {
+    const keys = Object.keys(agg).sort();
+    const first = keys.length ? keys[0] : currentMonth;
+    for(let m = currentMonth; m >= first; m = monthAdd(m, -1)) months.push(m);
+  }
+
+  // ---- averages (only months that actually have entries) ----
+  const hasData = m => agg[m] && (agg[m].income + agg[m].biz + agg[m].personal) > 0;
+  const counted = months.filter(m => hasData(m) && (incIncludeCurrent || m !== realMonth));
+  const n = counted.length;
+  const avgOf = k => counted.reduce((sum, m) => sum + agg[m][k], 0) / n;
+  const avgIncome = n ? avgOf('income') : 0;
+  const avgBiz = n ? avgOf('biz') : 0;
+  const avgPersonal = n ? avgOf('personal') : 0;
+  const avgNet = avgIncome - avgBiz - avgPersonal;
+
+  // ---- selected month summary ----
+  const cur = agg[currentMonth] || {income:0, biz:0, personal:0, src:{}, cat:{}};
+  const bizProfit = cur.income - cur.biz;
+  const net = cur.income - cur.biz - cur.personal;
+
+  const bizRows = Object.keys(BIZ_EXPENSE_CATS).map(b => {
+    const inc = cur.src[b] || 0;
+    const exp = BIZ_EXPENSE_CATS[b].reduce((sum, c) => sum + (cur.cat[c] || 0), 0);
+    const p = inc - exp;
+    return `<div class="biz">
+      <div class="bn">${b}</div>
+      <div class="bv"><span>Income ${fmtMoney(inc)}</span><span>Expense + Salary ${fmtMoney(exp)}</span><span>${pnl(p)} ${pnlTag(p)}</span></div>
+    </div>`;
+  }).join('');
+  const otherInc = cur.src['Other'] || 0;
+
+  const trendRows = months.map(m => {
+    const a = agg[m];
+    if(!hasData(m)) return `<tr><td>${monthShort(m)}</td><td colspan="4" style="color:var(--muted);">no entries</td></tr>`;
+    const mNet = a.income - a.biz - a.personal;
+    const live = m === realMonth ? ' <span style="font-size:10px;color:var(--muted);">(so far)</span>' : '';
+    return `<tr><td>${monthShort(m)}${live}</td><td>${fmtMoney(a.income)}</td><td>${fmtMoney(a.biz)}</td><td>${fmtMoney(a.personal)}</td><td>${pnl(mNet)}</td></tr>`;
+  }).join('');
+  const avgRow = n
+    ? `<tr class="avg"><td>Monthly average</td><td>${fmtMoney(avgIncome)}</td><td>${fmtMoney(avgBiz)}</td><td>${fmtMoney(avgPersonal)}</td><td>${pnl(avgNet)}</td></tr>`
+    : '';
+
+  const chip = (label, val) =>
+    `<button type="button" class="chip ${incWindow === val ? 'on' : ''}" style="${incWindow === val ? `background:${col};border-color:${col};` : `border-color:${col}55;`}" onclick="setIncWindow(${val})">${label}</button>`;
+
+  // ---- this month's income entries ----
+  const monthEntries = incRows.filter(r => r.date.slice(0,7) === currentMonth).sort((a,b) => (a.date < b.date ? 1 : -1));
+  const entriesHtml = monthEntries.length ? monthEntries.map(r => `
+    <div class="entry" style="border-left-color:${col};">
+      <button class="del" onclick="deleteIncome(${r.id})">✕</button>
+      <div class="amt" style="color:${col};">${fmtMoney(r.amount)} <span style="font-size:11px; font-weight:400; color:var(--muted); font-family:'Trebuchet MS',sans-serif;">· ${escHtml(r.source)}</span></div>
+      <div class="remark">${escHtml(r.remark)}</div>
+      <div class="meta">${fmtDate(r.date)}</div>
+    </div>`).join('') : `<div class="empty">No income entries for ${monthLabel(currentMonth)} yet.</div>`;
+
+  wrap.innerHTML = `
+    <div class="month-row">
+      <label for="monthPicker">Month</label>
+      <input type="month" id="monthPicker" value="${currentMonth}">
+    </div>
+
+    <div class="sum-grid">
+      <div class="sum-card"><div class="k">Income</div><div class="v" style="color:${PROFIT_COLOR};">${fmtMoney(cur.income)}</div></div>
+      <div class="sum-card"><div class="k">Business expense + salary</div><div class="v">${fmtMoney(cur.biz)}</div></div>
+      <div class="sum-card"><div class="k">Business profit / loss</div><div class="v">${pnl(bizProfit)}${pnlTag(bizProfit)}</div></div>
+      <div class="sum-card"><div class="k">Personal + home expense</div><div class="v">${fmtMoney(cur.personal)}</div></div>
+      <div class="sum-card wide" style="border-color:${net >= 0 ? PROFIT_COLOR : LOSS_COLOR};">
+        <div class="k">Net result — ${monthLabel(currentMonth)} (income − all expenses)</div>
+        <div class="v" style="font-size:22px;">${pnl(net)}${pnlTag(net)}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>By business — ${monthLabel(currentMonth)}</h3>
+      ${bizRows}
+      <div class="biz"><div class="bn">Other income</div><div class="bv"><span>Income ${fmtMoney(otherInc)}</span><span>(not linked to a business)</span></div></div>
+    </div>
+
+    <div class="card">
+      <h3>Monthly trend &amp; average</h3>
+      <div class="opt-row">
+        <span class="lbl2">Show</span>
+        ${chip('3 months', 3)}${chip('6 months', 6)}${chip('12 months', 12)}${chip('All time', 0)}
+      </div>
+      <label class="chk"><input type="checkbox" id="incCurChk" ${incIncludeCurrent ? 'checked' : ''}> Include the current (running) month in the average</label>
+      <table class="trend">
+        <thead><tr><th>Month</th><th>Income</th><th>Business</th><th>Personal</th><th>Profit / Loss</th></tr></thead>
+        <tbody>${trendRows}${avgRow}</tbody>
+      </table>
+      <div class="note">${n
+        ? `Average is calculated over ${n} month${n > 1 ? 's' : ''} that have entries. Profit / Loss = Income − Business − Personal.`
+        : 'Add income and expense entries to see the monthly average.'}</div>
+    </div>
+
+    <div class="add-form" style="border-color:${col};">
+      <div class="ft" style="color:${col};">Add Income</div>
+      <div class="field-row">
+        <div class="field">
+          <label for="incAmt">Amount (₹)</label>
+          <input type="number" id="incAmt" placeholder="e.g. 50000">
+        </div>
+        <div class="field">
+          <label for="incDate">Date</label>
+          <input type="date" id="incDate" value="${todayStr()}">
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="incSource">Income from</label>
+        <select id="incSource">${INCOME_SOURCES.map(x => `<option value="${x}">${x}</option>`).join('')}</select>
+      </div>
+      <div class="field">
+        <label for="incRemark">Remark — where did this come from?</label>
+        <input type="text" id="incRemark" placeholder="e.g. Client retainer, Flat brokerage, Salon sales...">
+      </div>
+      <button type="button" class="add-btn" id="addIncomeBtn" style="background:${col};">Add Income</button>
+      <div class="form-msg" id="incMsg"></div>
+    </div>
+
+    <div class="list-title">Income entries — ${monthLabel(currentMonth)}</div>
+    ${entriesHtml}
+  `;
+
+  document.getElementById('monthPicker').addEventListener('change', (e)=>{
+    if(!e.target.value) return;
+    currentMonth = e.target.value;
+    loadIncome();
+  });
+  document.getElementById('incCurChk').addEventListener('change', (e)=>{
+    incIncludeCurrent = e.target.checked;
+    loadIncome();
+  });
+  document.getElementById('addIncomeBtn').addEventListener('click', addIncome);
+}
+
+function setIncWindow(v){ incWindow = v; loadIncome(); }
+window.setIncWindow = setIncWindow;
+
+async function addIncome(){
+  const amt = parseFloat(document.getElementById('incAmt').value);
+  const date = document.getElementById('incDate').value;
+  const source = document.getElementById('incSource').value;
+  const remark = document.getElementById('incRemark').value.trim();
+  const msg = document.getElementById('incMsg');
+
+  if(!amt || amt <= 0){ msg.textContent = 'Enter a valid amount.'; msg.className = 'form-msg err'; return; }
+  if(!remark){ msg.textContent = 'Remark is required — write where this income came from.'; msg.className = 'form-msg err'; return; }
+  if(!date){ msg.textContent = 'Select a date.'; msg.className = 'form-msg err'; return; }
+
+  msg.textContent = 'Saving…';
+  msg.className = 'form-msg';
+
+  const { error } = await sb.from('deep_income').insert({ source, amount: amt, remark, date });
+  if(error){
+    const missing = error.code === '42P01' || /deep_income/i.test(error.message || '');
+    msg.textContent = missing ? 'Income table is not created yet — run the one-time SQL setup (reload this tab to see it).' : 'Could not save. Try again.';
+    msg.className = 'form-msg err';
+  } else {
+    msg.textContent = 'Saved!';
+    msg.className = 'form-msg ok';
+    // jump to the month of the saved entry so it is visible straight away
+    currentMonth = date.slice(0,7);
+    setTimeout(loadIncome, 500);
+  }
+}
+
+async function deleteIncome(id){
+  if(!confirm('Delete this income entry?')) return;
+  await sb.from('deep_income').delete().eq('id', id);
+  loadIncome();
+}
+window.deleteIncome = deleteIncome;
+
 // ---------- History page (dedicated view, own month navigation) ----------
 let historyMonth = currentMonth;
 
@@ -530,6 +989,7 @@ function escHtml(s){
 }
 
 function init(){
+  renderFpRow();
   applyTheme(currentCategory);
   renderTabs();
   loadOverview();
