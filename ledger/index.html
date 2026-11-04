@@ -159,6 +159,7 @@
 
   /* ---------- FINGERPRINT ---------- */
   .gate .fp-btn{ background:transparent; color:var(--gold); border:1px solid var(--gold); margin-top:12px; display:none; }
+  .gate .keep-row{ font-size:12px; color:var(--muted); display:flex; align-items:center; gap:7px; margin:-4px 0 14px; cursor:pointer; }
   .gate .fp-hint{ font-size:11.5px; color:var(--muted); margin-top:16px; max-width:270px; text-align:center; line-height:1.5; }
   .fp-row{ font-size:11.5px; color:var(--muted); margin:-8px 0 16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .fp-row button{ background:none; border:1px solid var(--line); color:var(--gold); border-radius:14px; padding:5px 11px; font-size:11px; cursor:pointer; }
@@ -202,6 +203,7 @@
   <div class="mark">LAVISTA</div>
   <div class="sub">Private Ledger</div>
   <input type="password" id="pinInput" maxlength="6" inputmode="numeric" placeholder="••••">
+  <label class="keep-row"><input type="checkbox" id="keepChk"> Keep me unlocked on this phone for 30 days</label>
   <button type="button" id="unlockBtn">Unlock</button>
   <button type="button" class="fp-btn" id="fpUnlockBtn">🔐 Unlock with Fingerprint</button>
   <div class="err" id="gateErr"></div>
@@ -359,9 +361,16 @@ function openApp(){
   init();
 }
 
+// "Keep me unlocked" — remembers this phone for 30 days so the PIN / Face ID is not needed every time.
+const TRUST_KEY = 'deep_ledger_trusted_until';
+function trustOn(){ try{ localStorage.setItem(TRUST_KEY, String(Date.now() + 30*24*60*60*1000)); }catch(e){} }
+function trustOff(){ try{ localStorage.removeItem(TRUST_KEY); }catch(e){} }
+function trustValid(){ try{ return Number(localStorage.getItem(TRUST_KEY)) > Date.now(); }catch(e){ return false; } }
+
 function unlock(){
   const val = document.getElementById('pinInput').value;
   if(val === LEDGER_PIN){
+    if(document.getElementById('keepChk').checked) trustOn();
     openApp();
   } else {
     document.getElementById('gateErr').textContent = 'Wrong PIN.';
@@ -375,6 +384,7 @@ function unlock(){
 const FP_KEY = 'deep_ledger_fp_cred';
 const fpSupported = !!(window.PublicKeyCredential && navigator.credentials);
 const isApple = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function isStandalone(){ return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 const BIO = isApple ? 'Face ID / Touch ID' : 'Fingerprint';
 function fpGet(){ try{ return localStorage.getItem(FP_KEY); }catch(e){ return null; } }
 function fpSet(v){ try{ if(v) localStorage.setItem(FP_KEY, v); else localStorage.removeItem(FP_KEY); }catch(e){} }
@@ -393,26 +403,42 @@ function base64urlToBuf(b64url){
 // It is a "discoverable" credential, so unlocking still works even if Safari/Chrome later
 // clears this site's saved data (iPhone Safari does that after a few weeks of not visiting).
 async function registerFp(){
-  const cred = await navigator.credentials.create({ publicKey: {
+  const base = {
     challenge: randomBuffer(32),
     rp: { name: "Deep Sir Ledger", id: location.hostname },
     user: { id: randomBuffer(16), name: "deep-sir", displayName: "Deep Sir" },
     pubKeyCredParams: [ {type:"public-key", alg:-7}, {type:"public-key", alg:-257} ],
-    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required" },
     timeout: 60000,
     attestation: "none"
-  }});
-  return cred.id;
+  };
+  try{
+    // Attempt 1: proper passkey on this device (works even if the site's saved data is cleared)
+    const cred = await navigator.credentials.create({ publicKey: Object.assign({}, base, {
+      authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required" },
+      hints: ["client-device"]
+    })});
+    return cred.id;
+  } catch(e){
+    // The person pressed Cancel / dismissed the sheet -> do not nag them again
+    if(e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) throw e;
+    // Attempt 2: simplest possible request (older iOS / odd browsers)
+    const cred = await navigator.credentials.create({ publicKey: Object.assign({}, base, {
+      challenge: randomBuffer(32),
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }
+    })});
+    return cred.id;
+  }
 }
 async function verifyFp(credentialId){
   const publicKey = {
     challenge: randomBuffer(32),
     userVerification: "required",
+    hints: ["client-device"],
     timeout: 60000
   };
   // If this phone remembers the credential, ask for exactly that one; otherwise let the
   // phone find the passkey itself.
-  if(credentialId) publicKey.allowCredentials = [{ type: "public-key", id: base64urlToBuf(credentialId) }];
+  if(credentialId) publicKey.allowCredentials = [{ type: "public-key", id: base64urlToBuf(credentialId), transports: ["internal"] }];
   await navigator.credentials.get({ publicKey });
   return true;
 }
@@ -426,7 +452,7 @@ async function fpUnlock(){
   } catch(e){
     err.textContent = (e && e.name === 'NotAllowedError')
       ? `${BIO} was cancelled or no passkey was found on this phone. Use the PIN, then tap "Enable ${BIO} unlock" inside.`
-      : `${BIO} could not start here. Open this page in ${isApple ? 'Safari' : 'Chrome'} (not inside WhatsApp) or use the PIN.`;
+      : `${BIO} could not start here (${(e && e.name) || 'Error'}). Open this page in ${isApple ? 'Safari' : 'Chrome'} (not inside WhatsApp) or use the PIN.`;
   }
 }
 document.getElementById('fpUnlockBtn').addEventListener('click', fpUnlock);
@@ -453,17 +479,21 @@ function renderFpRow(msg){
   el.innerHTML = fpGet()
     ? `<span>🔐 ${BIO} unlock is ON for this phone</span><button type="button" onclick="disableFingerprint()">Turn off</button>`
     : `<button type="button" onclick="enableFingerprint()">🔐 Enable ${BIO} unlock on this phone</button>`;
+  if(trustValid()) el.innerHTML += '<button type="button" onclick="lockNow()">🔒 Lock now (stop keeping me unlocked)</button>';
   if(msg) el.innerHTML += '<span>' + msg + '</span>';
 }
+function lockNow(){ trustOff(); location.reload(); }
+window.lockNow = lockNow;
 async function enableFingerprint(){
   try{
     const id = await registerFp();
     fpSet(id);
     renderFpRow(`Done — next time you can unlock with ${BIO}.`);
   } catch(e){
+    const why = (e && e.name ? e.name : 'Error') + (isStandalone() ? ', home-screen app' : '');
     renderFpRow(isApple
-      ? 'Could not enable. Open this page in Safari (not inside WhatsApp), and make sure Face ID / Touch ID is on and iCloud Keychain (Settings → your name → iCloud → Passwords and Keychain) is switched on.'
-      : 'Could not enable. Make sure a screen lock / fingerprint is set on this phone and you are in Chrome (not WhatsApp).');
+      ? 'Could not enable (' + why + '). Open the Safari app directly (not from WhatsApp, not Private mode), type the link, and try again.'
+      : 'Could not enable (' + why + '). Make sure a screen lock / fingerprint is set on this phone and you are in Chrome (not WhatsApp).');
   }
 }
 function disableFingerprint(){
@@ -1002,6 +1032,9 @@ function init(){
   loadOverview();
   loadCategory();
 }
+
+// already trusted on this phone? open straight away
+if(trustValid()){ openApp(); }
 </script>
 </body>
 </html>
