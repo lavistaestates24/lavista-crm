@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lavista Daily Tasks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm office tool, clear and quick to scan each morning
+   IDEA: a production board pinned up in the studio, one column per desk
+   PICTURE: the board itself, four desk columns with task cards
+   COLOUR and TYPE: deep sea ground, sky and white, signal pink for problems; Hanken Grotesk
+   LAYOUT: top strip date + week, tall board strip, approvals strip */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#10304f;--card:#163a5e;--line:#24507a;--ink:#ffffff;--soft:#a9c4dd;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7be0b0;--warn:#ffd27a}
+:root[data-theme=light]{color-scheme:light;--bg:#0a2540}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+h1 b{font-weight:700}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button:hover{border-color:var(--sky)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button.primary{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:700}
+button.pink{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.ghost{background:transparent}
+button[disabled]{opacity:.45;cursor:not-allowed}
+select,input,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+.who{width:auto;min-width:200px}
+.datebox{display:flex;gap:6px;align-items:center}
+.datebox input{width:auto}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;min-height:70px}
+.day.on{border-color:var(--sky);background:#13406a}
+.day .d{font-size:13px;color:var(--soft)}.day .n{font-size:20px;font-weight:600}
+.meter{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ok)}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:40px;background:transparent;font-size:15px}
+.chip.on{background:var(--ink);color:#0a2540;border-color:var(--ink)}
+.chip b{margin-left:6px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.col{background:var(--panel);border-radius:16px;padding:16px;border-top:4px solid var(--sky)}
+.col h2{margin:0 0 4px;font-size:21px;font-weight:600}
+.col .sub{font-size:13px;color:var(--soft)}
+.sec{margin-top:14px}
+.sec h3{font-size:14px;font-weight:600;color:var(--sky);margin:0 0 8px;display:flex;justify-content:space-between}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;min-height:auto}
+.card .t{font-weight:600;line-height:1.3}
+.card .m{font-size:13px;color:var(--soft);margin-top:4px}
+.card .why{font-size:13px;color:var(--pink);margin-top:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;padding:2px 8px;border-radius:6px;background:#0a2540;white-space:nowrap}
+.s-Pending{color:var(--soft)}.s-InProgress{color:var(--warn)}.s-Done{color:var(--ok)}.s-NotDone{color:var(--pink)}
+.final{background:var(--ok);color:#0a2540;font-weight:700}
+.empty{font-size:14px;color:var(--soft);padding:8px 0}
+.appr{display:grid;gap:8px}
+.arow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border-radius:12px;padding:12px 14px}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.banner{background:var(--pink);color:#fff;border-radius:10px;padding:10px 14px;margin-top:14px;display:none}
+dialog{border:0;border-radius:18px;padding:0;background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(3,14,26,.7)}
+.dlg{padding:22px;border:1px solid var(--line);border-radius:18px}
+.dlg h2{margin:0 0 6px;font-size:24px;font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;padding:0 10px}
+.seg button.on{background:var(--ink);color:#0a2540;border-color:var(--ink);font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.log{font-size:13px;color:var(--soft);margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:600px){.week{grid-template-columns:repeat(7,minmax(44px,1fr));overflow-x:auto}.day .n{font-size:16px}.two{grid-template-columns:minmax(0,1fr)}.who{min-width:0;width:100%}}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+.login{max-width:420px;margin:8vh auto;background:var(--panel);border-radius:18px;padding:28px;border:1px solid var(--line)}
+.login h1{font-size:34px}
+.err{color:var(--pink);font-size:14px;min-height:20px;margin-top:8px}
+.me{font-size:14px;color:var(--soft)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="loginView" class="band">
+  <div class="login">
+    <h1><b>Daily Tasks</b></h1>
+    <div class="note" style="margin-top:6px">Lavista team login</div>
+    <label for="l-name">Your name</label>
+    <select id="l-name"><option value="">Loading names…</option></select>
+    <label for="l-pin">PIN</label>
+    <input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
+    <div class="err" id="l-err"></div>
+    <button class="primary" id="l-go" style="width:100%;margin-top:8px">Log in</button>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1><b>Daily Tasks</b> · <span id="title2">Lavista Team</span></h1>
+      <div class="me" id="meLine"></div>
+    </div>
+    <div class="row">
+      <div class="datebox">
+        <button id="prev" aria-label="Previous day">‹</button>
+        <input type="date" id="date" aria-label="Date">
+        <button id="next" aria-label="Next day">›</button>
+        <button id="today" class="ghost">Today</button>
+      </div>
+      <button id="add" class="primary">+ Add task</button>
+      <button id="refresh" class="ghost">Refresh</button>
+      <button id="logout" class="ghost">Log out</button>
+    </div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div class="week" id="week"></div>
+  <div class="stats" id="stats"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="board" id="board"></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="apprBand"><div class="wrap">
+  <h2 style="font-size:24px;font-weight:600;margin:0 0 12px">Waiting for Sir's approval</h2>
+  <div class="appr" id="appr"></div>
+</div></section>
+</div>
+
+<dialog id="dlg"><form class="dlg" id="form" method="dialog"></form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SUPABASE_URL='https://dfduzpsnzruzsdjipgww.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZHV6cHNuenJ1enNkamlwZ3d3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTA3NTEsImV4cCI6MjA5Nzc4Njc1MX0.5jIgdYKzFGRDZ2wfrn290zkSPumhs1goC1ekhWdO68I';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+const DEPTS=[
+  {k:'graphics',name:'Graphic Design',sections:['Client Post','Ads Post']},
+  {k:'editing',name:'Video Editing',sections:['Reel','Other Video']},
+  {k:'shoot',name:'Shoot',sections:['Photo Shoot','Video Shoot']},
+  {k:'social',name:'Social Media',sections:['SMM','Meta Ads']}
+];
+const STATUSES=['Pending','In Progress','Done','Not Done'];
+const SIR_A=['Waiting','Approved','Changes needed'];
+const CLIENT_A=['Waiting','Approved','Changes needed','Not needed'];
+
+let me=null,people=[],tasks=[],waiting=[],filter='all',loading=true;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const nice=s=>new Date(s+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const stamp=()=>new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+/* login is kept only while the tab/browser is open (sessionStorage): refresh keeps you logged in, closing asks again */
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+let day=iso(new Date());
+
+const isSir=()=>me&&me.role==='sir';
+const canAssign=()=>me&&(me.role==='sir'||me.role==='manager');
+const myDepts=()=>canAssign()?DEPTS:DEPTS.filter(d=>d.k===me.dept);
+const finalDone=t=>t.status==='Done'&&t.sir_approval==='Approved'&&(t.client_approval==='Approved'||t.client_approval==='Not needed');
+const needsSir=t=>t.status==='Done'&&t.sir_approval!=='Approved';
+function banner(msg){const b=$('banner');b.textContent=msg||'';b.style.display=msg?'block':'none'}
+
+/* ---------- login ---------- */
+async function loadPeople(){
+  const {data,error}=await sb.rpc('task_people');
+  if(error){$('l-name').innerHTML='<option value="">Setup not done yet</option>';$('l-err').textContent='Database is not set up. Run setup.sql in Supabase first.';return}
+  people=data||[];
+  $('l-name').innerHTML='<option value="">Choose your name</option>'+people.map(p=>`<option>${esc(p.name)}</option>`).join('');
+}
+async function login(){
+  const name=$('l-name').value,pin=$('l-pin').value.trim();
+  if(!name||!pin){$('l-err').textContent='Choose your name and enter your PIN.';return}
+  $('l-go').disabled=true;$('l-err').textContent='';
+  const {data,error}=await sb.rpc('task_login',{p_name:name,p_pin:pin});
+  $('l-go').disabled=false;
+  if(error||!data||!data.length){$('l-err').textContent='Wrong name or PIN.';return}
+  me=data[0];store.set('lv_task_me',JSON.stringify({name:me.name,pin}));
+  showApp();
+}
+async function autoLogin(){
+  await loadPeople();
+  const saved=store.get('lv_task_me');
+  if(!saved)return;
+  try{const s=JSON.parse(saved);const {data}=await sb.rpc('task_login',{p_name:s.name,p_pin:s.pin});if(data&&data.length){me=data[0];showApp()}}catch(e){}
+}
+function showApp(){
+  $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
+  const dn=me.dept?DEPTS.find(d=>d.k===me.dept)?.name:'';
+  $('title2').textContent=canAssign()?'Lavista Team':dn;
+  $('meLine').textContent=`Logged in as ${me.name}`+(isSir()?' · Sir (approvals, date changes)':me.role==='manager'?' · Task manager':' · '+dn);
+  $('add').style.display=canAssign()?'':'none';
+  $('apprBand').style.display=me.role==='member'?'none':'';
+  load();
+}
+function logout(){store.del('lv_task_me');me=null;$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('l-pin').value=''}
+
+/* ---------- data ---------- */
+async function load(){
+  loading=true;render();
+  let q=sb.from('daily_tasks').select('*').gte('task_date',addDays(day,-3)).lte('task_date',addDays(day,3));
+  if(!canAssign())q=q.eq('dept',me.dept);
+  const {data,error}=await q.order('created_at');
+  if(error){banner('Could not load tasks: '+error.message);loading=false;render();return}
+  tasks=data||[];
+  if(canAssign()){
+    const w=await sb.from('daily_tasks').select('*').eq('status','Done').neq('sir_approval','Approved').order('task_date',{ascending:false}).limit(100);
+    waiting=w.data||[];
+  }
+  banner('');loading=false;render();
+}
+async function saveTask(id,row){
+  row.updated_at=new Date().toISOString();
+  const res=id?await sb.from('daily_tasks').update(row).eq('id',id):await sb.from('daily_tasks').insert(row);
+  if(res.error){banner('Could not save: '+res.error.message);return false}
+  await load();return true;
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(!me)return;
+  $('date').value=day;
+  const start=addDays(day,-3);
+  $('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{
+    const d=addDays(start,i),list=tasks.filter(t=>t.task_date===d),done=list.filter(t=>t.status==='Done').length;
+    const pct=list.length?Math.round(done/list.length*100):0;
+    return `<button class="day ${d===day?'on':''}" data-day="${d}"><div class="d">${esc(nice(d))}</div><div class="n">${done}/${list.length}</div><div class="meter"><i style="width:${pct}%"></i></div></button>`;
+  }).join('');
+  const todays=tasks.filter(t=>t.task_date===day);
+  const counts={all:todays.length,mine:todays.filter(t=>t.assignee===me.name).length,pending:todays.filter(t=>t.status==='Pending').length,progress:todays.filter(t=>t.status==='In Progress').length,done:todays.filter(t=>t.status==='Done').length,notdone:todays.filter(t=>t.status==='Not Done').length,approval:todays.filter(needsSir).length};
+  const chips=[['all','All'],['mine','My tasks'],['pending','Pending'],['progress','In progress'],['done','Done'],['notdone','Not done'],['approval','Needs approval']];
+  $('stats').innerHTML=chips.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join('');
+  const pass=t=>filter==='all'||(filter==='mine'&&t.assignee===me.name)||(filter==='pending'&&t.status==='Pending')||(filter==='progress'&&t.status==='In Progress')||(filter==='done'&&t.status==='Done')||(filter==='notdone'&&t.status==='Not Done')||(filter==='approval'&&needsSir(t));
+  const shown=todays.filter(pass);
+  $('board').innerHTML=myDepts().map(dp=>{
+    const inD=shown.filter(t=>t.dept===dp.k);
+    const names=people.filter(p=>p.dept===dp.k).map(p=>p.name).join(', ');
+    return `<div class="col"><h2>${dp.name}</h2><div class="sub">${esc(names)}</div>${dp.sections.map(sc=>{
+      const list=inD.filter(t=>t.section===sc);
+      return `<div class="sec"><h3><span>${sc}</span><span>${list.length}</span></h3>${list.length?list.map(card).join(''):`<div class="empty">${loading?'Loading…':'No tasks'}</div>`}</div>`;
+    }).join('')}</div>`;
+  }).join('');
+  $('appr').innerHTML=waiting.length?waiting.map(t=>`<div class="arow"><div><b>${esc(t.client||'Internal')}</b> · ${esc(t.title)}<div class="note" style="margin:2px 0 0">${esc(nice(t.task_date))} · ${esc(t.assignee)} · ${esc(t.section)}</div></div><div class="row"><button data-open="${t.id}">Open</button>${isSir()?`<button class="primary" data-approve="${t.id}">Approve</button>`:''}</div></div>`).join(''):`<div class="empty">Nothing waiting. All finished work is approved.</div>`;
+}
+function card(t){
+  const st=t.status||'Pending';
+  return `<button class="card" data-open="${t.id}">
+    <div class="t">${t.client?esc(t.client)+' · ':''}${esc(t.title)}</div>
+    <div class="m">${esc(t.assignee||'Unassigned')}</div>
+    ${st==='Not Done'&&t.reason?`<div class="why">Reason: ${esc(t.reason)}</div>`:''}
+    <div class="tags">${finalDone(t)?'<span class="tag final">Done & approved</span>':`<span class="tag s-${st.replace(' ','')}">${esc(st)}</span>`}
+    <span class="tag">Sir: ${esc(t.sir_approval)}</span><span class="tag">Client: ${esc(t.client_approval)}</span></div>
+  </button>`;
+}
+
+/* ---------- task dialog ---------- */
+function openTask(t){
+  const isNew=!t;
+  t=t||{task_date:day,dept:'graphics',section:'Client Post',status:'Pending',sir_approval:'Waiting',client_approval:'Waiting',log:[]};
+  const edit=canAssign();
+  const dept=DEPTS.find(d=>d.k===t.dept)||DEPTS[0];
+  const team=k=>people.filter(p=>p.dept===k).map(p=>p.name);
+  const f=$('form');
+  f.innerHTML=`<h2>${isNew?'New task':esc(t.title)}</h2>
+  <div class="note" style="margin-top:0">${isNew?'Write everything the team needs, so nobody has to ask.':esc(nice(t.task_date))+' · assigned by '+esc(t.assigned_by||'—')}</div>
+  <div class="two">
+    <div><label for="f-dept">Department</label><select id="f-dept" ${edit?'':'disabled'}>${DEPTS.map(d=>`<option value="${d.k}" ${d.k===dept.k?'selected':''}>${d.name}</option>`).join('')}</select></div>
+    <div><label for="f-sec">Type</label><select id="f-sec" ${edit?'':'disabled'}>${dept.sections.map(s=>`<option ${s===t.section?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div><label for="f-client">Client</label><input id="f-client" value="${esc(t.client)}" placeholder="e.g. Sanidhya Sky" ${edit?'':'disabled'}></div>
+    <div><label for="f-as">Assign to</label><select id="f-as" ${edit?'':'disabled'}>${team(dept.k).map(p=>`<option ${p===t.assignee?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+  </div>
+  <label for="f-title">Task</label><input id="f-title" value="${esc(t.title)}" placeholder="e.g. 3 carousel posts for site visit campaign" ${edit?'':'disabled'}>
+  <label for="f-desc">Brief / description</label><textarea id="f-desc" placeholder="Size, copy, references, offer, deadline time, anything the client asked for" ${edit?'':'disabled'}>${esc(t.brief)}</textarea>
+  <label for="f-date">Date${isNew||isSir()?'':' (only Sir can change)'}</label><input type="date" id="f-date" value="${esc(t.task_date)}" ${isNew||isSir()?'':'disabled'}>
+  ${isNew?'':`
+  <label>Status</label><div class="seg" id="f-st">${STATUSES.map(s=>`<button type="button" data-v="${s}" class="${s===t.status?'on':''}">${s}</button>`).join('')}</div>
+  <div id="reasonBox"><label for="f-reason">Why not done? (required)</label><textarea id="f-reason" placeholder="e.g. Client did not send logo, shoot cancelled due to rain">${esc(t.reason)}</textarea></div>
+  <label for="f-remark">Remark / update</label><textarea id="f-remark" placeholder="Progress note, file link, what is still needed">${esc(t.remark)}</textarea>
+  <div class="two">
+    <div><label>Sir's approval</label><div class="seg" id="f-sir">${SIR_A.map(s=>`<button type="button" data-v="${s}" class="${s===t.sir_approval?'on':''}" ${isSir()?'':'disabled'}>${s}</button>`).join('')}</div></div>
+    <div><label>Client approval</label><div class="seg" id="f-ca">${CLIENT_A.map(s=>`<button type="button" data-v="${s}" class="${s===t.client_approval?'on':''}" ${edit?'':'disabled'}>${s}</button>`).join('')}</div></div>
+  </div>
+  <div class="log">${(t.log||[]).slice(-6).map(esc).join('<br>')||'No updates yet.'}</div>`}
+  <div class="actions">
+    ${!isNew&&isSir()?'<button type="button" class="pink" id="f-del">Delete</button>':''}
+    <button type="button" id="f-cancel">Close</button>
+    <button type="button" class="primary" id="f-save">${isNew?'Assign task':'Save update'}</button>
+  </div>`;
+  const pick=id=>{const b=f.querySelector('#'+id+' .on');return b?b.dataset.v:null};
+  const syncReason=()=>{const r=$('reasonBox');if(r)r.style.display=pick('f-st')==='Not Done'?'':'none'};
+  syncReason();
+  f.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));syncReason()}));
+  $('f-dept').addEventListener('change',e=>{const d=DEPTS.find(x=>x.k===e.target.value);$('f-sec').innerHTML=d.sections.map(s=>`<option>${s}</option>`).join('');$('f-as').innerHTML=team(d.k).map(p=>`<option>${esc(p)}</option>`).join('')});
+  $('f-cancel').onclick=()=>$('dlg').close();
+  if($('f-del'))$('f-del').onclick=async()=>{const b=$('f-del');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}const {error}=await sb.from('daily_tasks').delete().eq('id',t.id);if(error)banner('Could not delete: '+error.message);$('dlg').close();load()};
+  $('f-save').onclick=async()=>{
+    const title=$('f-title').value.trim();
+    if(!title){$('f-title').focus();return}
+    const log=(t.log||[]).slice(-29);
+    const row={dept:$('f-dept').value,section:$('f-sec').value,client:$('f-client').value.trim(),assignee:$('f-as').value,title,brief:$('f-desc').value.trim(),task_date:$('f-date').value||t.task_date};
+    if(isNew){row.assigned_by=me.name;log.push(`${stamp()} · ${me.name} assigned to ${row.assignee}`)}
+    else{
+      const st=pick('f-st'),sir=pick('f-sir'),ca=pick('f-ca'),reason=$('f-reason').value.trim(),remark=$('f-remark').value.trim();
+      if(st==='Not Done'&&!reason){$('f-reason').focus();return}
+      if(st!==t.status)log.push(`${stamp()} · ${me.name}: ${st}`);
+      if(sir!==t.sir_approval)log.push(`${stamp()} · Sir: ${sir}`);
+      if(ca!==t.client_approval)log.push(`${stamp()} · Client: ${ca} (by ${me.name})`);
+      if(row.task_date!==t.task_date)log.push(`${stamp()} · Sir moved date to ${row.task_date}`);
+      if(remark!==(t.remark||''))log.push(`${stamp()} · ${me.name} updated remark`);
+      Object.assign(row,{status:st,sir_approval:sir,client_approval:ca,reason:st==='Not Done'?reason:'',remark});
+    }
+    row.log=log;
+    $('f-save').disabled=true;
+    if(await saveTask(t.id,row))$('dlg').close();else $('f-save').disabled=false;
+  };
+  $('dlg').showModal();
+}
+
+document.addEventListener('click',async e=>{
+  const o=e.target.closest('[data-open]');if(o){openTask(tasks.find(t=>t.id===o.dataset.open)||waiting.find(t=>t.id===o.dataset.open));return}
+  const a=e.target.closest('[data-approve]');if(a&&isSir()){const t=waiting.find(x=>x.id===a.dataset.approve);if(t)saveTask(t.id,{sir_approval:'Approved',log:[...(t.log||[]),`${stamp()} · Sir: Approved`]});return}
+  const d=e.target.closest('[data-day]');if(d){go(d.dataset.day);return}
+  const c=e.target.closest('[data-f]');if(c){filter=c.dataset.f;render()}
+});
+const go=n=>{day=n;load()};
+$('prev').onclick=()=>go(addDays(day,-1));
+$('next').onclick=()=>go(addDays(day,1));
+$('today').onclick=()=>go(iso(new Date()));
+$('date').onchange=e=>{if(e.target.value)go(e.target.value)};
+$('add').onclick=()=>openTask(null);
+$('refresh').onclick=load;
+$('logout').onclick=logout;
+$('l-go').onclick=login;
+$('l-pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+setInterval(()=>{if(me&&!$('dlg').open)load()},60000);
+autoLogin();
+}
+</script>
+</body>
+</html>
