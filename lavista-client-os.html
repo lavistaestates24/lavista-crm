@@ -1,844 +1,1531 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Lavista Client OS — Phase 1</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lavista Marketing CRM</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
-  :root{
-    --brown:#2b1d14; --brown2:#3d2a1c; --gold:#c9a24a; --gold-soft:#e8cf94;
-    --cream:#f7f3ec; --ink:#241a12; --line:#e4dbc9; --green:#4a7c59; --red:#b0463b;
-    --amber:#c98a2c; --muted:#8a7a63;
-  }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--cream); color:var(--ink);}
-  header{background:linear-gradient(135deg,var(--brown),var(--brown2)); color:var(--gold-soft); padding:22px 32px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;}
-  header h1{font-size:20px; letter-spacing:.5px; color:var(--gold);}
-  header h1 span{color:var(--gold-soft); font-weight:400; font-size:13px; display:block; margin-top:3px; letter-spacing:.3px;}
-  nav{display:flex; gap:6px; background:#fff; border-bottom:1px solid var(--line); padding:0 24px; overflow-x:auto;}
-  nav button{background:none; border:none; padding:14px 16px; font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap;}
-  nav button.active{color:var(--brown); border-bottom-color:var(--gold);}
-  main{padding:24px 32px; max-width:1280px; margin:0 auto;}
-  .card{background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:18px;}
-  .row{display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;}
-  .field{display:flex; flex-direction:column; gap:5px; flex:1; min-width:140px;}
-  .field label{font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;}
-  input,select,textarea{padding:9px 10px; border:1px solid var(--line); border-radius:6px; font-size:13.5px; background:var(--cream); color:var(--ink); font-family:inherit;}
-  input:focus,select:focus,textarea:focus{outline:2px solid var(--gold-soft);}
-  textarea{resize:vertical;}
-  .btn{background:var(--brown); color:var(--gold-soft); border:none; padding:10px 18px; border-radius:6px; font-weight:700; font-size:13px; cursor:pointer;}
-  .btn:hover{background:var(--brown2);}
-  .btn-gold{background:var(--gold); color:var(--brown);}
-  .btn-outline{background:none; border:1px solid var(--line); color:var(--brown);}
-  .btn-sm{padding:6px 12px; font-size:12px;}
-  table{width:100%; border-collapse:collapse; font-size:13px;}
-  th{text-align:left; padding:10px 8px; background:var(--cream); color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.4px; border-bottom:2px solid var(--line);}
-  td{padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle;}
-  tr:hover td{background:#fbf9f4;}
-  .pill{display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;}
-  .pill-active{background:#e9f3ec; color:var(--green);}
-  .pill-ending{background:#fdf1e0; color:var(--amber);}
-  .pill-expired{background:#fbeceb; color:var(--red);}
-  .pill-post{background:#eef2fb; color:#33528c;}
-  .pill-reel{background:#f6ecfb; color:#7a3d99;}
-  .pill-done{background:#e9f3ec; color:var(--green);}
-  .pill-pending{background:#f2ede1; color:var(--muted);}
-  .empty{text-align:center; padding:50px 20px; color:var(--muted);}
-  .empty b{color:var(--brown); display:block; margin-bottom:6px; font-size:15px;}
-  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:18px;}
-  .stat{background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px;}
-  .stat .num{font-size:26px; font-weight:800; color:var(--brown);}
-  .stat .lbl{font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin-top:2px;}
-  .section-title{font-size:15px; font-weight:800; color:var(--brown); margin-bottom:4px;}
-  .section-sub{font-size:12.5px; color:var(--muted); margin-bottom:16px;}
-  .roadmap-item{display:flex; gap:14px; padding:16px 0; border-bottom:1px solid var(--line);}
-  .roadmap-item:last-child{border-bottom:none;}
-  .rm-badge{width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex-shrink:0;}
-  .rm-live{background:var(--gold); color:var(--brown);}
-  .rm-next{background:var(--brown); color:var(--gold-soft);}
-  .rm-future{background:var(--cream); color:var(--muted); border:1px dashed var(--line);}
-  .rm-title{font-weight:700; font-size:13.5px; color:var(--brown);}
-  .rm-desc{font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.5;}
-  .rm-tag{font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:10px; margin-left:8px;}
-  .tag-live{background:#e9f3ec; color:var(--green);}
-  .tag-next{background:#fdf1e0; color:var(--amber);}
-  .tag-future{background:#f2ede1; color:var(--muted);}
-  .close-x{cursor:pointer; color:var(--red); font-weight:800; font-size:15px; background:none; border:none;}
-  select.filter{max-width:180px;}
-  .spinner{display:inline-block; width:14px; height:14px; border:2px solid var(--gold-soft); border-top-color:var(--brown); border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle;}
-  @keyframes spin{to{transform:rotate(360deg);}}
-  .toast{position:fixed; bottom:20px; right:20px; background:var(--brown); color:var(--gold-soft); padding:12px 18px; border-radius:8px; font-size:13px; z-index:200; box-shadow:0 4px 14px rgba(0,0,0,.25); max-width:320px;}
-  .chat-bubble{max-width:85%; padding:10px 14px; border-radius:10px; margin-bottom:10px; font-size:13.5px; line-height:1.5;}
-  .chat-user{background:var(--brown); color:var(--gold-soft); margin-left:auto; border-bottom-right-radius:2px;}
-  .chat-ai{background:var(--cream); border:1px solid var(--line); color:var(--ink); border-bottom-left-radius:2px;}
-  .modal-bg{display:none; position:fixed; inset:0; background:rgba(36,26,18,.55); z-index:50; align-items:center; justify-content:center;}
-  .modal-bg.show{display:flex;}
-  .modal{background:#fff; border-radius:12px; padding:24px; max-width:480px; width:92%; max-height:85vh; overflow-y:auto;}
-  .modal h3{color:var(--brown); margin-bottom:14px; font-size:16px;}
-  .cal-day{font-size:11px; color:var(--muted);}
-  footer{text-align:center; padding:24px; color:var(--muted); font-size:11.5px;}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
+body { background: #0a0a0f; color: #fff; min-height: 100vh; }
+input, textarea, select, button { font-family: inherit; }
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.login-box { background: #111118; border: 1px solid #1e1e2e; border-radius: 16px; padding: 40px; width: 340px; box-shadow: 0 25px 50px rgba(0,0,0,0.5); }
+.login-icon { font-size: 40px; text-align: center; margin-bottom: 8px; }
+.login-title { text-align: center; font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.login-sub { text-align: center; color: #6b7280; font-size: 13px; margin-bottom: 28px; }
+.form-label { color: #9ca3af; font-size: 11px; display: block; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+.form-input { width: 100%; background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 10px 14px; color: #fff; font-size: 14px; outline: none; margin-bottom: 14px; }
+.form-input:focus { border-color: #7c3aed; }
+.btn-login { width: 100%; background: linear-gradient(135deg, #7c3aed, #4f46e5); border: none; border-radius: 8px; padding: 12px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.error-box { background: #2d1a1a; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px 14px; color: #f87171; font-size: 13px; margin-bottom: 14px; display: none; }
+.hint-box { margin-top: 20px; padding: 14px; background: #0f0f1a; border-radius: 8px; border: 1px solid #1e1e2e; font-size: 12px; color: #9ca3af; line-height: 1.8; }
+.hint-title { color: #6b7280; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; display: block; }
+.app { display: none; flex-direction: column; min-height: 100vh; }
+.header { background: #111118; border-bottom: 1px solid #1e1e2e; padding: 0 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.header-brand { font-weight: 800; font-size: 17px; padding: 16px 0; }
+.header-date { color: #4b5563; font-size: 11px; }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+.btn-logout { background: transparent; border: 1px solid #2d2d44; border-radius: 6px; padding: 5px 12px; color: #9ca3af; font-size: 12px; cursor: pointer; }
+.tabs { background: #111118; border-bottom: 1px solid #1e1e2e; padding: 0 24px; display: flex; gap: 4px; overflow-x: auto; }
+.tab-btn { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 12px 16px; color: #6b7280; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tab-btn.active { color: #a78bfa; border-bottom-color: #7c3aed; }
+.content { padding: 20px; max-width: 1100px; margin: 0 auto; width: 100%; }
+.card { background: #111118; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+.section-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media(max-width:700px) { .grid2,.grid3 { grid-template-columns: 1fr; } }
+.update-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+.update-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
+textarea { width: 100%; background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 10px 14px; color: #fff; font-size: 13px; min-height: 100px; resize: vertical; outline: none; }
+textarea:focus { border-color: #7c3aed; }
+select { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 13px; outline: none; }
+.task-input { width: 100%; background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 8px 14px; color: #fff; font-size: 13px; outline: none; margin-bottom: 8px; }
+.task-input:focus { border-color: #7c3aed; }
+.btn-save { background: linear-gradient(135deg, #7c3aed, #4f46e5); border: none; border-radius: 8px; padding: 10px 24px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-add { background: transparent; border: 1px dashed #2d2d44; border-radius: 8px; padding: 6px 14px; color: #6b7280; font-size: 12px; cursor: pointer; margin-top: 4px; }
+.saved-tag { display: none; color: #16a34a; font-size: 13px; margin-left: 12px; }
+.reminder-banner { background: #1c1400; border: 1px solid #eab30844; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; color: #fcd34d; font-size: 13px; }
+.alert-banner { background: #2d1a1a; border: 1px solid #ef444444; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; color: #f87171; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+.client-card { border-radius: 14px; padding: 18px; }
+.progress-bg { background: #00000033; border-radius: 99px; height: 6px; margin-bottom: 14px; }
+.progress-fill { border-radius: 99px; height: 6px; transition: width 0.3s; }
+.counter-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.counter-right { display: flex; align-items: center; gap: 6px; }
+.target-label { color: #9ca3af; font-size: 11px; }
+.btn-minus { background: #ffffff22; border: none; border-radius: 4px; color: #fff; width: 26px; height: 26px; cursor: pointer; font-size: 16px; }
+.btn-plus { border: none; border-radius: 4px; color: #fff; width: 26px; height: 26px; cursor: pointer; font-size: 16px; }
+.count-num { font-weight: 700; font-size: 16px; min-width: 22px; text-align: center; }
+.client-note { width: 100%; background: #00000033; border: 1px solid #ffffff11; border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 12px; min-height: 50px; resize: vertical; outline: none; margin-top: 8px; }
+.stat-card { background: #111118; border-radius: 12px; padding: 16px; text-align: center; }
+.stat-num { font-size: 28px; font-weight: 800; }
+.stat-lbl { color: #9ca3af; font-size: 12px; margin-top: 4px; }
+.member-card { background: #111118; border-radius: 12px; padding: 16px; }
+.member-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.status-badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+.update-block { margin-bottom: 8px; }
+.update-lbl { font-size: 11px; margin-bottom: 3px; }
+.update-txt { color: #d1d5db; font-size: 12px; background: #1a1a2e; border-radius: 6px; padding: 6px 10px; word-break: break-word; }
+.task-line { color: #d1d5db; font-size: 12px; padding: 3px 0 3px 12px; }
+.no-update-txt { color: #4b5563; font-size: 12px; font-style: italic; }
+.refresh-btn { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 6px 14px; color: #9ca3af; font-size: 12px; cursor: pointer; }
+.loading { text-align: center; padding: 40px; color: #6b7280; font-size: 14px; }
+/* ATTENDANCE */
+.att-card{background:#111118;border:1px solid #1e1e2e;border-radius:14px;padding:24px;margin-bottom:16px;text-align:center}
+.att-status-icon{font-size:56px;margin-bottom:12px}
+.att-status-text{font-size:20px;font-weight:700;margin-bottom:6px}
+.att-status-sub{color:#6b7280;font-size:13px;margin-bottom:20px}
+.btn-mark-present{background:linear-gradient(135deg,#16a34a,#15803d);border:none;border-radius:12px;padding:16px 40px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;width:100%;max-width:300px}
+.btn-mark-present:disabled{background:#2d2d44;color:#6b7280;cursor:not-allowed}
+.att-info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.att-info-box{background:#111118;border-radius:10px;padding:12px;text-align:center}
+.att-info-val{font-size:18px;font-weight:700}
+.att-info-lbl{font-size:11px;color:#6b7280;margin-top:2px}
+.att-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #1e1e2e;flex-wrap:wrap}
+.att-row:last-child{border-bottom:none}
+.att-name{font-weight:600;font-size:13px;min-width:90px}
+.att-role{font-size:11px;color:#6b7280;min-width:120px}
+.att-badge{font-size:11px;padding:4px 10px;border-radius:99px;font-weight:600;min-width:80px;text-align:center}
+.att-time{font-size:11px;color:#6b7280;margin-left:auto}
+.location-err{background:#2d1a1a;border:1px solid #7f1d1d44;border-radius:10px;padding:12px 16px;color:#f87171;font-size:13px;margin-bottom:16px;display:none}
+.location-err.show{display:block}
+.att-month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:20px}
+@media(max-width:600px){.att-month-grid{grid-template-columns:repeat(4,1fr)}}
+.att-day-box{border-radius:6px;padding:6px 4px;text-align:center;font-size:10px}
+.att-day-label{font-size:9px;color:#6b7280;margin-bottom:2px}
+.att-day-val{font-weight:700;font-size:11px}
+/* EXPENSES */
+.exp-form{background:#111118;border:1px solid #1e1e2e;border-radius:14px;padding:20px;margin-bottom:20px}
+.exp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:700px){.exp-grid{grid-template-columns:1fr}}
+.exp-input{width:100%;background:#1a1a2e;border:1px solid #2d2d44;border-radius:8px;padding:9px 14px;color:#fff;font-size:13px;outline:none}
+.exp-input:focus{border-color:#16a34a}
+.btn-exp{background:linear-gradient(135deg,#16a34a,#15803d);border:none;border-radius:8px;padding:10px 24px;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.exp-card{background:#111118;border:1px solid #1e1e2e;border-radius:12px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.exp-amount{font-size:18px;font-weight:800;color:#4ade80;min-width:90px}
+.exp-amount.advance{color:#f97316}
+.exp-cat{background:#1a1a2e;border-radius:6px;padding:2px 10px;font-size:11px;color:#9ca3af}
+.exp-desc{font-size:13px;color:#e5e7eb;flex:1}
+.exp-date{font-size:11px;color:#4b5563}
+.exp-del{background:#2d1a1a;border:1px solid #7f1d1d;border-radius:6px;padding:3px 8px;color:#f87171;font-size:11px;cursor:pointer;margin-left:auto}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.summary-box{background:#111118;border-radius:12px;padding:16px;text-align:center}
+.summary-val{font-size:22px;font-weight:800}
+.summary-lbl{font-size:11px;color:#6b7280;margin-top:4px}
+.month-select{background:#1a1a2e;border:1px solid #2d2d44;border-radius:8px;padding:8px 14px;color:#fff;font-size:13px;outline:none}
+.adv-form{background:#0f1c14;border:1px solid #16a34a44;border-radius:12px;padding:16px;margin-bottom:20px}
+.adv-form-title{font-size:13px;font-weight:700;color:#4ade80;margin-bottom:12px}
+.sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; margin-right: 6px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.history-filters { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; }
+.date-input { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 8px 14px; color: #fff; font-size: 13px; outline: none; }
+.filter-btn { background: linear-gradient(135deg, #7c3aed, #4f46e5); border: none; border-radius: 8px; padding: 8px 18px; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.history-card { background: #111118; border: 1px solid #1e1e2e; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.history-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.no-data { text-align: center; padding: 40px; color: #4b5563; font-size: 14px; }
+.emp-filter { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 13px; outline: none; }
+/* PLANNER */
+.planner-tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; flex-wrap: wrap; }
+.planner-tab { background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 8px; padding: 7px 14px; font-size: 12px; color: #9ca3af; cursor: pointer; white-space: nowrap; }
+.planner-tab.active { background: #2d2d44; color: #fff; border-color: #7c3aed; }
+.planner-section { display: none; }
+.planner-section.active { display: block; }
+.week-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 8px; margin-bottom: 20px; }
+@media(max-width:700px) { .week-grid { grid-template-columns: repeat(3,1fr); } }
+.day-col { background: #111118; border: 1px solid #1e1e2e; border-radius: 10px; padding: 10px 8px; }
+.day-label { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; text-align: center; margin-bottom: 8px; }
+.content-pill { font-size: 10px; padding: 3px 7px; border-radius: 99px; text-align: center; margin-bottom: 4px; font-weight: 600; }
+.content-idea { font-size: 11px; color: #9ca3af; margin-bottom: 6px; line-height: 1.4; }
+.content-time { font-size: 10px; color: #4b5563; text-align: center; margin-bottom: 4px; }
+.content-assign { font-size: 10px; color: #7c3aed; text-align: center; margin-bottom: 6px; }
+.post-status { width: 100%; padding: 5px; font-size: 11px; background: #1a1a2e; border: 1px solid #2d2d44; border-radius: 6px; color: #fff; cursor: pointer; margin-bottom: 6px; }
+.client-info-bar { display: flex; align-items: center; gap: 12px; background: #111118; border: 1px solid #1e1e2e; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+.ci-icon { font-size: 24px; }
+.ci-name { font-size: 15px; font-weight: 700; }
+.ci-meta { font-size: 12px; color: #6b7280; margin-top: 2px; }
+.ci-stats { margin-left: auto; display: flex; gap: 16px; }
+.ci-stat { text-align: center; }
+.ci-stat-num { font-size: 16px; font-weight: 700; }
+.ci-stat-lbl { font-size: 10px; color: #6b7280; }
+.strategy-box { background: #111118; border: 1px solid #1e1e2e; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.strategy-title { font-size: 13px; font-weight: 700; color: #a78bfa; margin-bottom: 10px; }
+.strategy-item { font-size: 12px; color: #9ca3af; padding: 6px 0; border-bottom: 1px solid #1e1e2e; }
+.strategy-item:last-child { border-bottom: none; }
+.strategy-item b { color: #e5e7eb; }
+/* CAPTION */
+.caption-box { background: #0f0f1a; border: 1px solid #2d2d44; border-radius: 8px; padding: 10px; margin-top: 8px; }
+.caption-label { font-size: 10px; color: #7c3aed; margin-bottom: 4px; font-weight: 600; }
+.caption-text { font-size: 11px; color: #9ca3af; line-height: 1.5; white-space: pre-wrap; }
+.caption-input { width: 100%; background: #111118; border: 1px solid #2d2d44; border-radius: 6px; padding: 6px 10px; color: #fff; font-size: 11px; min-height: 60px; resize: vertical; outline: none; margin-top: 4px; }
+.caption-input:focus { border-color: #7c3aed; }
+.btn-caption { background: #7c3aed22; border: 1px solid #7c3aed44; border-radius: 6px; padding: 4px 10px; color: #a78bfa; font-size: 10px; cursor: pointer; margin-top: 4px; }
+/* SHOOT CHECKLIST */
+.checklist-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid #1e1e2e; }
+.checklist-item:last-child { border-bottom: none; }
+.check-cb { width: 16px; height: 16px; accent-color: #7c3aed; cursor: pointer; margin-top: 2px; flex-shrink: 0; }
+.check-label { font-size: 12px; color: #d1d5db; line-height: 1.4; }
+.check-label.done { text-decoration: line-through; color: #4b5563; }
+/* CHART */
+.chart-wrap { background: #111118; border: 1px solid #1e1e2e; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.chart-title { font-size: 13px; font-weight: 700; margin-bottom: 12px; color: #e5e7eb; }
 </style>
 </head>
 <body>
 
-<div class="modal-bg show" id="loginGate" style="z-index:100">
-  <div class="modal" style="max-width:360px">
-    <h3>Lavista Client OS — Login</h3>
-    <div class="field" style="margin-bottom:10px"><label>Email</label><input id="login_email" type="email" placeholder="you@lavista.com"></div>
-    <div class="field" style="margin-bottom:14px"><label>Password</label><input id="login_pass" type="password" placeholder="••••••••"></div>
-    <div style="display:flex; gap:8px;">
-      <button class="btn btn-gold" style="flex:1" onclick="doLogin()">Login</button>
-      <button class="btn btn-outline" style="flex:1" onclick="doSignup()">First time? Sign up</button>
-    </div>
-    <div id="loginMsg" style="font-size:12px; color:var(--red); margin-top:10px;"></div>
-    <div style="font-size:11px; color:var(--muted); margin-top:14px; line-height:1.5;">
-      Configuration is not set — login will not work until SUPABASE_URL/ANON_KEY are added in the CONFIG block below (see SETUP-GUIDE).
+<div class="login-wrap" id="loginWrap">
+  <div class="login-box">
+    <div class="login-icon">📊</div>
+    <div class="login-title">Lavista Marketing CRM</div>
+    <div class="login-sub">Submit your daily evening update here</div>
+    <div class="error-box" id="errBox">Wrong username or password.</div>
+    <label class="form-label">Username</label>
+    <input class="form-input" id="uInp" placeholder="e.g. khushi" autocomplete="username" />
+    <label class="form-label">Password</label>
+    <input class="form-input" id="pInp" type="password" placeholder="Enter password" />
+    <button class="btn-login" id="loginBtn">Sign In →</button>
+    <div class="hint-box">
+      <span class="hint-title">Login Guide</span>
+      Username = apna naam (lowercase)<br>
+      e.g. khushi / twisha / piyush / aman<br>
+      <span style="color:#a78bfa">Admin:</span> admin / lavista@2024
     </div>
   </div>
 </div>
 
-<header>
-  <h1>Lavista Client OS <span>Phase 1 — Client Management + Content Calendar</span></h1>
-  <div style="font-size:12px;color:var(--gold-soft)" id="dateNow"></div>
-</header>
-
-<nav>
-  <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
-  <button class="tab-btn" data-tab="clients">Clients</button>
-  <button class="tab-btn" data-tab="integrations">Instagram/Facebook Connect</button>
-  <button class="tab-btn" data-tab="calendar">Content Calendar</button>
-  <button class="tab-btn" data-tab="roadmap">Build Roadmap</button>
-  <button class="tab-btn" data-tab="ai">AI Assistant</button>
-  <button class="tab-btn" data-tab="content">Content Upload</button>
-</nav>
-
-<main>
-
-  <!-- DASHBOARD -->
-  <div class="tab-panel" id="tab-dashboard">
-    <div class="stat-grid" id="statGrid"></div>
-    <div class="card">
-      <div class="section-title">What This Tool Does (Phase 1)</div>
-      <div class="section-sub">
-        Add a client → configure the package (X months, Y posts/month, Z reels/month) → a complete date-wise content calendar is auto-generated instantly, complete with optimal posting times. Track progress by marking each item "Uploaded."
-      </div>
+<div class="app" id="appWrap">
+  <div class="header">
+    <span class="header-brand">📊 Lavista Marketing CRM</span>
+    <span class="header-date" id="hDate"></span>
+    <span class="sync-dot"></span>
+    <div class="header-right">
+      <div class="avatar" id="hAvatar"></div>
+      <span style="color:#9ca3af;font-size:13px" id="hName"></span>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
     </div>
   </div>
-
-  <!-- CLIENTS -->
-  <div class="tab-panel" id="tab-clients" style="display:none">
-    <div class="card">
-      <div class="section-title">Add New Client</div>
-      <div class="row" style="margin-top:10px">
-        <div class="field"><label>Client / Project Name</label><input id="c_name" placeholder="e.g. Sahitya Nest"></div>
-        <div class="field"><label>WhatsApp Number</label><input id="c_wa" placeholder="9198xxxxxxx"></div>
-        <div class="field"><label>Package Start Date</label><input id="c_start" type="date"></div>
-        <div class="field" style="max-width:120px"><label>Duration (months)</label><input id="c_months" type="number" value="4" min="1"></div>
-        <div class="field" style="max-width:110px"><label>Posts / month</label><input id="c_posts" type="number" value="12" min="0"></div>
-        <div class="field" style="max-width:110px"><label>Reels / month</label><input id="c_reels" type="number" value="6" min="0"></div>
-        <button class="btn btn-gold" onclick="addClient()">+ Add Client</button>
-      </div>
-    </div>
-    <div class="card">
-      <div class="section-title">All Clients (<span id="clientCount">0</span>)</div>
-      <div id="clientTableWrap"></div>
-    </div>
-  </div>
-
-  <!-- INTEGRATIONS -->
-  <div class="tab-panel" id="tab-integrations" style="display:none">
-    <div class="card">
-      <div class="section-title">Instagram / Facebook Connect</div>
-      <div class="section-sub">Connect each client's Instagram Business account. Once connected, posts and reels will publish automatically at the scheduled date and time. An Instagram Business account must be linked to a Facebook Page.</div>
-      <div id="integrationsList"></div>
-    </div>
-  </div>
-
-  <!-- CALENDAR -->
-  <div class="tab-panel" id="tab-calendar" style="display:none">
-    <div class="card">
-      <div class="row">
-        <div class="field" style="max-width:260px">
-          <label>Select Client</label>
-          <select id="calClientSelect" class="filter" onchange="renderCalendar()"></select>
-        </div>
-        <div class="field" style="max-width:200px">
-          <label>Status Filter</label>
-          <select id="calStatusFilter" class="filter" onchange="renderCalendar()">
-            <option value="all">All</option>
-            <option value="pending">Pending</option>
-            <option value="done">Uploaded</option>
-          </select>
-        </div>
-        <button class="btn btn-outline btn-sm" onclick="regenerateCalendar()">↻ Regenerate calendar for this client</button>
-      </div>
-    </div>
-    <div class="card" id="calendarWrap"></div>
-  </div>
-
-  <div class="tab-panel" id="tab-ai" style="display:none">
-    <div class="card">
-      <div class="section-title">AI Assistant</div>
-      <div class="section-sub">Ask questions about your clients, calendar, or pending content — this reads your live data directly to answer. e.g. "Which client has the most pending content?" or "How many reels are due this week?"</div>
-      <div id="aiChatLog" style="max-height:320px; overflow-y:auto; margin-bottom:14px;"></div>
-      <div class="row">
-        <div class="field" style="flex:4"><input id="aiInput" placeholder="Type your question..." onkeydown="if(event.key==='Enter')askAI()"></div>
-        <button class="btn btn-gold" id="aiAskBtn" onclick="askAI()">Ask</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CONTENT UPLOAD -->
-  <div class="tab-panel" id="tab-content" style="display:none">
-    <div class="card">
-      <div class="section-title">Upload New Content</div>
-      <div class="section-sub">Upload a photo or video and fill in the property details — captions and hashtags can be written manually or generated by AI. Once scheduled, it will auto-publish at the set date and time.</div>
-      <div class="row">
-        <div class="field" style="max-width:220px">
-          <label>Client</label>
-          <select id="cu_client"></select>
-        </div>
-        <div class="field" style="max-width:160px">
-          <label>Type</label>
-          <select id="cu_type">
-            <option value="image">Photo / Post</option>
-            <option value="video">Reel / Video</option>
-          </select>
-        </div>
-        <div class="field"><label>Media File</label><input id="cu_file" type="file" accept="image/*,video/*"></div>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <div class="field" style="flex:2; min-width:280px;">
-          <label>Caption</label>
-          <textarea id="cu_caption" placeholder="Write your caption here" rows="8"></textarea>
-        </div>
-        <div class="field"><label>Hashtags</label><input id="cu_hashtags" placeholder="#realestate #ahmedabad ..."></div>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <div class="field" style="max-width:200px"><label>Publish Date</label><input id="cu_date" type="date"></div>
-        <div class="field" style="max-width:160px"><label>Publish Time (24hr)</label><input id="cu_time" type="time" value="19:30"></div>
-      </div>
-      <button class="btn btn-gold" style="margin-top:14px" onclick="uploadContent()">Upload Content</button>
-      <div id="cu_status" style="margin-top:10px; font-size:13px;"></div>
-    </div>
-
-    <div class="card">
-      <div class="section-title">Content Queue</div>
-      <div id="contentQueueList"></div>
-    </div>
-  </div>
-
-  <!-- ROADMAP -->
-  <div class="tab-panel" id="tab-roadmap" style="display:none">
-    <div class="card">
-      <div class="section-title">Full System — Build Roadmap</div>
-      <div class="section-sub">Each phase builds on the previous phase's data (clients, calendar). This is an honest status view — what's live, what's next, and what real API keys/setup each stage requires.</div>
-
-      <div class="roadmap-item">
-        <div class="rm-badge rm-live">1</div>
-        <div>
-          <div class="rm-title">Client Management + Content Calendar <span class="rm-tag tag-live">LIVE — in this tool</span></div>
-          <div class="rm-desc">Add a client, set the package, and a date-wise post/reel calendar is generated automatically with optimal time slots. Data is currently saved in this browser (localStorage).</div>
-        </div>
-      </div>
-
-      <div class="roadmap-item">
-        <div class="rm-badge rm-next">2</div>
-        <div>
-          <div class="rm-title">Auto-Posting to Instagram/Facebook <span class="rm-tag tag-next">LIVE</span></div>
-          <div class="rm-desc">Posts and reels are automatically published via the Meta Graph API at the scheduled date/time. Each client's Instagram Business account must be connected (via Facebook Business Manager token), and a scheduled server job (Supabase Edge Function) checks and publishes due content.</div>
-        </div>
-      </div>
-
-      <div class="roadmap-item">
-        <div class="rm-badge rm-future">3</div>
-        <div>
-          <div class="rm-title">Meta Ads Campaign Automation <span class="rm-tag tag-future">PLANNED</span></div>
-          <div class="rm-desc">Select a client, set a daily budget → the Meta Ads API auto-creates a lead-gen campaign. Audience/creative switches based on cost-per-lead rules. This is a rule-based engine reacting to performance data, not self-learning AI. Requires Meta Ads account access.</div>
-        </div>
-      </div>
-
-      <div class="roadmap-item">
-        <div class="rm-badge rm-next">4</div>
-        <div>
-          <div class="rm-title">WhatsApp Lead Verification Bot <span class="rm-tag tag-next">NEXT</span></div>
-          <div class="rm-desc">As soon as a new lead arrives, the WhatsApp Business Cloud API sends an automatic first message plus 2-3 qualifying questions (budget/location/timeline). Based on replies, the lead is auto-tagged: Hot / Warm / Cold / Fake. Message-based verification only, no calling. Requires WhatsApp Business API approval and a number.</div>
-        </div>
-      </div>
-
-      <div class="roadmap-item">
-        <div class="rm-badge rm-future">5</div>
-        <div>
-          <div class="rm-title">Daily Lead → Excel Auto-Sync + Dashboard <span class="rm-tag tag-future">PLANNED</span></div>
-          <div class="rm-desc">Each night/morning, leads (with WhatsApp verification tags) auto-populate into the client's sheet (Supabase → Google Sheets or Excel export), along with cost-per-lead and lead-quality summaries — this data feeds the Phase 3 ads automation.</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</main>
-
-<div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
-
-<footer>Lavista Client OS · Phase 1 · Data saved locally in this browser</footer>
+  <div class="tabs" id="tabsRow"></div>
+  <div class="content" id="mainContent"></div>
+</div>
 
 <script>
-// ============ CONFIG ============
-const CONFIG = {
-  SUPABASE_URL: 'https://dfduzpsnzruzsdjipgww.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZHV6cHNuenJ1enNkamlwZ3d3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTA3NTEsImV4cCI6MjA5Nzc4Njc1MX0.5jIgdYKzFGRDZ2wfrn290zkSPumhs1goC1ekhWdO68I',
-  INSTAGRAM_APP_ID:  '1038301478818658',
-  REDIRECT_URI: window.location.origin + window.location.pathname
+const SUPABASE_URL='https://vvkcxgnbiqqijkgdtssx.supabase.co';
+const SUPABASE_KEY='sb_publishable_yy27Uz4rQMIjir90hkuk2Q_ndBIANzC';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+// Default passwords ONLY used until Deep Sir sets custom password in admin panel
+const USERS=[
+  {id:"admin",name:"Deep Sir",role:"Owner",pass:"deep@2409",isAdmin:true,dept:"Management",locked:true},
+  {id:"piyush",name:"Piyush",role:"SM Manager",pass:"changeme",dept:"Management"},
+  {id:"khushi",name:"Khushi",role:"SM Executive",pass:"changeme",dept:"Content"},
+  {id:"twisha",name:"Twisha",role:"SM Executive",pass:"changeme",dept:"Content"},
+  {id:"avishi",name:"Avishi",role:"Social Media Handler",pass:"changeme",dept:"Content"},
+  {id:"vandita",name:"Vandita",role:"Sales Executive",pass:"changeme",dept:"Sales"},
+  {id:"jinal",name:"Jinal",role:"Sales Executive",pass:"changeme",dept:"Sales"},
+  {id:"shilpi",name:"Shilpi",role:"Scalixo Sales Executive",pass:"changeme",dept:"Sales"},
+  {id:"zeel",name:"Zeel",role:"Telecalling",pass:"changeme",dept:"Sales"},
+  {id:"aman",name:"Aman",role:"Web Developer",pass:"changeme",dept:"Tech"},
+  {id:"akshay",name:"Akshay",role:"Video Editor",pass:"changeme",dept:"Creative"},
+  {id:"nihal",name:"Nihal",role:"Videographer",pass:"changeme",dept:"Creative"},
+  {id:"nayan",name:"Nayan",role:"Videographer",pass:"changeme",dept:"Creative"},
+  {id:"kinjal",name:"Kinjal",role:"HR",pass:"changeme",dept:"HR"},
+];
+
+const CLIENTS=[
+  {id:"creata",name:"Creata Buildcon",color:"#f97316",bg:"#1a0a00",icon:"🏗️",t:{reels:3,carousels:2,posts:2,stories:7}},
+  {id:"nityam",name:"Nityam Harmony",color:"#ec4899",bg:"#1a0010",icon:"🏠",t:{reels:3,carousels:2,posts:2,stories:7}},
+  {id:"scalixo",name:"Scalixo Media",color:"#14b8a6",bg:"#001a18",icon:"📱",t:{reels:4,carousels:2,posts:3,stories:7}},
+  {id:"lavista",name:"Lavista Marketing",color:"#eab308",bg:"#1a1200",icon:"🚀",t:{reels:3,carousels:3,posts:2,stories:7}},
+  {id:"lavista_est",name:"Lavista Estate",color:"#a78bfa",bg:"#0d0a1a",icon:"🏆",t:{reels:3,carousels:1,posts:2,stories:7}},
+];
+
+const WEEKLY_PLAN={
+  creata:[
+    {day:"Mon",type:"Reel",idea:"Site walkthrough — Odhav industrial hub",time:"7-9 PM",assign:"Khushi",caption:"Ahmedabad ka next business hub aa gaya! 🏗️ Creata Trade Centre, Odhav — Premium shops, showrooms & warehouses. Direct builder deal. DM SITE for visit! #CreataBuildcon #AhmedabadProperty",script:"Opening: Aerial/front shot of site\nVoiceover: 'Odhav me ban raha hai Ahmedabad ka next business hub...'\nMid: Walk through amenities, parking, units\nEnd: Price range + CTA"},
+    {day:"Tue",type:"Post",idea:"Property highlight — shop/showroom details",time:"10-11 AM",assign:"Twisha",caption:"📍 Premium Commercial Space | Odhav, Ahmedabad\n✅ Shop | Showroom | Warehouse\n✅ Direct Builder Deal\n✅ Prime Location\nDM VISIT for more details! #CommercialProperty #Odhav",script:"Single graphic: Property photo + key specs overlay\nText: Size options, price range, USPs\nBottom: Contact + logo"},
+    {day:"Wed",type:"Carousel",idea:"5 reasons to invest in Odhav commercial",time:"12-1 PM",assign:"Khushi",caption:"5 reasons kyun Odhav me commercial property lena smart decision hai! 💡 Swipe karo 👉 #Investment #AhmedabadCommercial",script:"Slide 1: Hook - '5 Reasons to invest in Odhav'\nSlide 2: Location connectivity\nSlide 3: Growing industrial zone\nSlide 4: Price appreciation\nSlide 5: Builder credibility\nSlide 6: CTA - 'DM SITE'"},
+    {day:"Thu",type:"Story",idea:"Construction update + poll",time:"Anytime",assign:"Twisha",caption:"Story only — no caption needed",script:"Story 1: Construction progress photo\nStory 2: Poll 'Showroom chahiye ya Warehouse?'\nStory 3: 'DM karo for price list 📋'"},
+    {day:"Fri",type:"Reel",idea:"Industrial property investment 2025",time:"7-9 PM",assign:"Khushi",caption:"2025 me industrial property kyun leni chahiye? 🏭 Watch till end! #IndustrialProperty #Investment #Ahmedabad",script:"Hook: 'Ye galti mat karna...'\nPoint 1: Rising demand for industrial space\nPoint 2: Odhav location advantage\nPoint 3: Price before possession\nCTA: 'DM INVEST for details'"},
+    {day:"Sat",type:"Post",idea:"Location & connectivity highlights",time:"10-11 AM",assign:"Twisha",caption:"📍 Creata Trade Centre — Perfectly connected! 🔗\nOdhav • NH proximity • Metro route\nYour business deserves the best location. DM today! #OdhavAhmedabad",script:"Map graphic showing connectivity\nHighlight: Road, highway, metro proximity\nBranding overlay"},
+    {day:"Sun",type:"Story",idea:"Countdown to launch / enquiry CTA",time:"Anytime",assign:"Khushi",caption:"Story only",script:"Story: 'Limited units remaining! DM now'\nStory: Enquiry link / contact number\nStory: Site photo with price teaser"},
+  ],
+  nityam:[
+    {day:"Mon",type:"Carousel",idea:"Nityam Harmony vs ordinary flat — comparison",time:"12-1 PM",assign:"Twisha",caption:"Nityam Harmony aur ordinary flat me kya farak hai? 🏠 Swipe karo aur khud decide karo! #NityamHarmony #LuxuryLiving #Ahmedabad",script:"Slide 1: 'Ordinary Flat vs Nityam Harmony'\nSlide 2-6: Feature comparison (amenities, design, location, quality, value)\nSlide 7: CTA 'Book site visit'"},
+    {day:"Tue",type:"Reel",idea:"3BHK dream home tour — cinematic",time:"7-9 PM",assign:"Khushi",caption:"Ye hai aapka dream home 🏡 Nityam Harmony 3BHK — har cheez perfect. DM VISIT for site tour! #DreamHome #3BHK #NityamHarmony",script:"Slow cinematic walk: entrance → living room → kitchen → bedroom → balcony view\nSoft background music\nText overlays: key features\nEnd: Price + CTA"},
+    {day:"Wed",type:"Post",idea:"Buyer testimonial — happy family story",time:"10-11 AM",assign:"Twisha",caption:"'Hamara ghar, hamari khushi' ❤️ Our happy homeowners at Nityam Harmony. Your dream home awaits! DM HOME. #HappyHomeowners #NityamHarmony",script:"Family photo (with permission)\nQuote overlay: short testimonial\nProperty + logo branding"},
+    {day:"Thu",type:"Reel",idea:"Amenities showcase — pool, gym, garden",time:"7-9 PM",assign:"Khushi",caption:"Sirf ghar nahi — ek poora lifestyle! 🏊 Pool | 💪 Gym | 🌳 Garden\nNityam Harmony me aapka wait kar raha hai. DM LIFESTYLE! #Amenities #LuxuryApartment",script:"Montage: Pool → Gym → Garden → Club → Kids area\nUpbeat background music\nText: Each amenity name + emoji\nEnd: CTA"},
+    {day:"Fri",type:"Carousel",idea:"EMI breakdown — ghar lena easy hai",time:"12-1 PM",assign:"Twisha",caption:"Ahmedabad me ghar lena itna easy hai! 😱 EMI breakdown dekho 👉 #HomeLoans #EMI #NityamHarmony #Ahmedabad",script:"Slide 1: 'Ghar lena mushkil nahi!'\nSlide 2: Price range\nSlide 3: Down payment options\nSlide 4: EMI calculator example\nSlide 5: Bank tie-ups\nSlide 6: 'Book now — limited units'"},
+    {day:"Sat",type:"Reel",idea:"Premium lifestyle at Nityam Luxuria",time:"7-9 PM",assign:"Khushi",caption:"Luxury redefined 👑 Nityam Luxuria — where every detail matters. DM LUXURIA for exclusive details! #NityamLuxuria #LuxuryHomes",script:"High-end cinematic style\nFocus: Premium finishes, views, exclusive amenities\nText: Key luxury features\nVoiceover or text overlays\nCTA at end"},
+    {day:"Sun",type:"Story",idea:"Poll + site visit invite",time:"Anytime",assign:"Twisha",caption:"Story only",script:"Poll: '3BHK ya 4BHK?'\nPoll: 'Site visit chahiye?'\nStory: 'Yes voteron ko DM bhejo!'"},
+  ],
+  scalixo:[
+    {day:"Mon",type:"Reel",idea:"Why most businesses stay invisible online",time:"7-9 PM",assign:"Khushi",caption:"Ye galti kar rahe ho aap bhi? 😱 Most businesses stay invisible online because of THIS. Save this! #DigitalMarketing #ScalixoMedia #BusinessTips",script:"Hook: 'Aapka competitor aage kyun ja raha hai?'\nProblem: No strategy, no consistency\nSolution: What Scalixo does\nCTA: 'DM GROW for free consultation'"},
+    {day:"Tue",type:"Carousel",idea:"5 mistakes businesses make on social media",time:"12-1 PM",assign:"Twisha",caption:"Save this! 5 social media mistakes jo aapki growth rok rahi hain 📱 #SocialMediaTips #ScalixoMedia #DigitalMarketing",script:"Slide 1: '5 Mistakes killing your social media'\nSlide 2-6: Each mistake with fix\nSlide 7: 'We fix all of these — DM AUDIT'"},
+    {day:"Wed",type:"Reel",idea:"Reels vs Posts — kya zyada kaam karta hai?",time:"7-9 PM",assign:"Khushi",caption:"Reels ya Posts — kya dalna chahiye? 🤔 Data-backed answer! #InstagramTips #Reels #ScalixoMedia",script:"Hook: 'Ye debate khatam karte hain'\nData comparison: reach, engagement\nConclusion: Reels win + when to use posts\nCTA: 'DM STRATEGY for your business plan'"},
+    {day:"Thu",type:"Post",idea:"Client result — 0 to 5000 followers case study",time:"10-11 AM",assign:"Twisha",caption:"From 0 to 5000 followers in 3 months 📈 Real results for a real client. Your turn? DM RESULTS! #CaseStudy #ScalixoMedia #Results",script:"Before/after graphic\nKey metrics: followers, reach, engagement\nTimeline: Month 1, 2, 3\nBottom: 'DM us for free audit'"},
+    {day:"Fri",type:"Reel",idea:"Apna brand viral karo — 3 tips",time:"7-9 PM",assign:"Khushi",caption:"3 cheezein jo aapka brand viral kar sakti hain 🚀 Try karo aaj se! #BrandBuilding #ViralContent #ScalixoMedia",script:"Fast-paced: Tip 1, Tip 2, Tip 3\nEach tip: 5-7 seconds\nEnd: 'Scalixo Media — we do this for you'\nCTA: 'DM VIRAL'"},
+    {day:"Sat",type:"Carousel",idea:"What Scalixo Media does — services",time:"12-1 PM",assign:"Twisha",caption:"360° Digital Marketing — ye sab karte hain hum! 💪 #ScalixoMedia #MarketingAgency #Services",script:"Slide 1: 'What Scalixo Media does'\nSlide 2: Social Media Management\nSlide 3: Performance Marketing\nSlide 4: Influencer Marketing\nSlide 5: SEO + Website\nSlide 6: 'Let's grow together — DM now'"},
+    {day:"Sun",type:"Story",idea:"BTS + DM CTA",time:"Anytime",assign:"Khushi",caption:"Story only",script:"BTS: Team working\n'Aaj free consultation available hai'\nLink: WhatsApp / DM"},
+  ],
+  lavista:[
+    {day:"Mon",type:"Post",idea:"Marketing tip of the week for builders",time:"10-11 AM",assign:"Twisha",caption:"Marketing tip of the week for real estate builders 💡 Save this! #RealEstateMarketing #LavistaMarketing #BuilderTips",script:"Clean graphic: Tip headline + 3 points\nLavista Marketing Agency branding\nBottom: 'For complete strategy — DM TIPS'"},
+    {day:"Tue",type:"Reel",idea:"5 reasons property ads are failing",time:"7-9 PM",assign:"Khushi",caption:"Aapke property ads fail kyun ho rahe hain? 😤 5 real reasons — watch till end! #PropertyMarketing #RealEstate #LavistaMarketing",script:"Hook: 'Itna budget lagaya phir bhi leads nahi?'\nReason 1-5: Each 5-7 seconds\nSolution: 'Lavista Marketing Agency fix karta hai ye sab'\nCTA: 'DM AUDIT for free review'"},
+    {day:"Wed",type:"Carousel",idea:"Case study — builder Instagram 300% growth",time:"12-1 PM",assign:"Twisha",caption:"Ek builder ka Instagram 3 months me 300% grow kiya hamne 📈 Swipe to see how! #CaseStudy #RealEstateMarketing #LavistaMarketing",script:"Slide 1: 'How we grew a builder's Instagram by 300%'\nSlide 2: Client profile (anonymized)\nSlide 3: Month 1 strategy\nSlide 4: Month 2 results\nSlide 5: Month 3 numbers\nSlide 6: 'DM RESULTS for your project'"},
+    {day:"Thu",type:"Reel",idea:"Digital marketing bridges builder and buyer",time:"7-9 PM",assign:"Khushi",caption:"Digital marketing sirf posts nahi — ye builder aur buyer ke beech bridge banata hai 🌉 #DigitalMarketing #RealEstate #LavistaMarketing",script:"Concept reel: Builder side challenges + Buyer side needs\nMiddle: How digital marketing bridges the gap\nLavista Marketing Agency branding\nCTA: 'DM BRIDGE'"},
+    {day:"Fri",type:"Carousel",idea:"3 mistakes — leads nahi aa rahe",time:"12-1 PM",assign:"Twisha",caption:"Leads nahi aa rahe? Ye 3 galtiyan ho sakti hain! 🚨 Fix karo abhi — Swipe! #LeadGeneration #PropertyMarketing #LavistaMarketing",script:"Slide 1: '3 reasons why leads aren't coming'\nSlide 2: Wrong targeting\nSlide 3: Weak creative\nSlide 4: No follow-up system\nSlide 5: 'We fix all 3 — DM FIX'"},
+    {day:"Sat",type:"Reel",idea:"Lavista Marketing Factory intro",time:"7-9 PM",assign:"Khushi",caption:"Lavista Marketing Factory — aapke real estate business ki digital growth ka powerhouse! 🏭 DM FACTORY to know more! #LavistaMarketing #RealEstateMarketing",script:"Brand intro reel\nShow: Team, process, results\nVoiceover: 'We help builders get more leads, more visibility'\nEnd: Logo + contact"},
+    {day:"Sun",type:"Story",idea:"Testimonial + free audit CTA",time:"Anytime",assign:"Twisha",caption:"Story only",script:"Builder client testimonial screenshot\n'Free digital audit — DM AUDIT'\nTimer: Limited slots today"},
+  ],
+  lavista_est:[
+    {day:"Mon",type:"Reel",idea:"Property walkthrough — No Brokerage",time:"7-9 PM",assign:"Khushi",caption:"NO BROKERAGE! 🏠 Direct builder deal — [Property Name], [Location]\n✅ [X]BHK | ✅ [Size] sq ft | ✅ Starting ₹[Price]\nDM VISIT for site tour! #NoBrokerage #AhmedabadProperty #LavistaEstate",script:"Walk through property\nText overlay: 'NO BROKERAGE' badge prominent\nKey specs: BHK, size, price\nEnd: 'DM VISIT' CTA + contact number"},
+    {day:"Tue",type:"Post",idea:"Property listing — clean design",time:"10-11 AM",assign:"Twisha",caption:"📍 [Property Name] | [Location], Ahmedabad\n🏠 [X]BHK | 📐 [Size] sq ft | 💰 ₹[Price] onwards\n✅ No Brokerage | ✅ Direct Builder Deal\nDM VISIT for details! #AhmedabadProperty #LavistaEstate",script:"Clean property graphic\nKey info overlay: Location, BHK, size, price\nLavista Estate logo + 'No Brokerage' badge\nContact at bottom"},
+    {day:"Wed",type:"Story",idea:"Aaj ki property + site visit",time:"Anytime",assign:"Khushi",caption:"Story only",script:"Story 1: Property photo 'Aaj ki property'\nStory 2: Key details quick\nStory 3: 'Site visit ke liye DM karo!'"},
+    {day:"Thu",type:"Carousel",idea:"Best areas to invest in Ahmedabad 2025",time:"12-1 PM",assign:"Twisha",caption:"Ahmedabad me investment ke liye best areas 2025 🏙️ Swipe to know! #AhmedabadInvestment #RealEstate #LavistaEstate",script:"Slide 1: 'Best areas to invest in Ahmedabad 2025'\nSlide 2-6: Each area (Shela, SG Highway, Bopal, etc.) with price range + growth potential\nSlide 7: 'Find your property — DM INVEST'"},
+    {day:"Fri",type:"Reel",idea:"Brokerage kyun nahi lena chahiye",time:"7-9 PM",assign:"Khushi",caption:"Brokerage dena band karo! 🚫 Direct builder se property lo — save lakhs! DM DIRECT! #NoBrokerage #DirectDeal #LavistaEstate",script:"Hook: 'Brokerage deke paisa barbad mat karo'\nExplain: What brokerage costs\nSolution: Lavista Estate — direct builder deals\nCTA: 'DM DIRECT for zero brokerage deals'"},
+    {day:"Sat",type:"Reel",idea:"Cinematic premium property tour",time:"7-9 PM",assign:"Twisha",caption:"Ye property dekhoge to aur kuch nahi dekhoge 😍 [Property Name] — DM TOUR! #LuxuryProperty #AhmedabadHomes #LavistaEstate",script:"Cinematic style: Drone shot → entrance → interiors → amenities → view\nMinimal text, premium music\nEnd: Price + 'DM TOUR'"},
+    {day:"Sun",type:"Story",idea:"Client testimonial + enquiry",time:"Anytime",assign:"Khushi",caption:"Story only",script:"Testimonial from recent buyer\n'Aap bhi ghar dhundo bina brokerage ke'\nDM link"},
+  ],
 };
-const CONFIGURED = !CONFIG.SUPABASE_URL.includes('YOUR-') && !CONFIG.INSTAGRAM_APP_ID.includes('YOUR-');
-let supa = null;
-if(!CONFIG.SUPABASE_URL.includes('YOUR-')){
-  supa = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-}
 
-// ============ AUTH ============
+const SHOOT_CHECKLISTS={
+  creata:["📍 Location scout — Odhav site entry and surroundings","🎬 Site walkthrough — main entrance shot","🏗️ Construction progress shots — multiple angles","🅿️ Parking area and access road","📐 Unit interior — shop/showroom sample","🌅 Golden hour exterior shot","📱 Vertical format reels (9:16)","🎤 Voiceover recording for site","📊 Amenities board / project hoarding shot","✅ Project logo and branding visuals"],
+  nityam:["🏠 Building exterior — full facade shot","🚪 Main entrance and lobby","🛋️ Living room — wide + detail shots","🍳 Kitchen — countertop and full view","🛏️ Master bedroom — bed, wardrobe, window view","🛁 Bathroom — clean and lit","🌿 Balcony — view shot","🏊 Swimming pool — morning light","💪 Gym — equipment shots","🌳 Garden and common areas","👨‍👩‍👧 Lifestyle shot — family/couple in apartment","📱 Vertical reels (9:16) for each space"],
+  scalixo:["💻 Team working shots — laptop, discussion","📱 Phone screen recording — analytics dashboard","🎯 Strategy session — whiteboard/meeting","📊 Results screenshot (anonymized client data)","🎬 Talking head — team member explaining tip","✏️ Creative process — design work","🤝 Client meeting BTS","📸 Office space shots","🎤 Voiceover for educational reels","📱 Vertical format content (9:16)"],
+  lavista:["🎤 Talking head — spokesperson explaining marketing tip","📊 Before/after results graphics","💻 Ad campaign dashboard screenshot","📱 Instagram analytics screenshot","🤝 Client meeting / consultation shot","📝 Strategy document / planning shots","🏗️ Property site visit (for builder clients)","🎬 Team collaboration shots","✏️ Creative work — graphic design process","📱 Vertical format reels (9:16)"],
+  lavista_est:["🏠 Property exterior — full building shot","🚪 Main entrance and lobby area","🛋️ Living/dining area — wide angle","🍳 Kitchen — well-lit shot","🛏️ Bedroom — all bedrooms","🌅 View from balcony","🅿️ Parking and amenities","📍 Location map / area shots","💰 Price board / possession details","🎬 Drone/aerial shot if available","📱 Vertical (9:16) + Square (1:1) formats","✅ 'No Brokerage' badge visible in all shots"],
+};
+
+const CLIENT_INFO={
+  creata:{followers:125,posts:17,category:"Industrial & Commercial",location:"Odhav, Ahmedabad",goal:"Awareness + Enquiries for shop/warehouse buyers",target:"SME owners, investors, warehouse seekers"},
+  nityam:{followers:1760,posts:202,category:"Residential Developer",location:"Ahmedabad",goal:"Ready buyers for 2-3-4 BHK premium homes",target:"Families, couples, NRIs"},
+  scalixo:{followers:69,posts:9,category:"Digital Marketing Agency",location:"Ahmedabad",goal:"Attract business clients needing social media",target:"Small businesses, startups, builders"},
+  lavista:{followers:131,posts:14,category:"Real Estate Marketing Agency",location:"Gurukul, Ahmedabad",goal:"Get builder/developer clients",target:"Builders, developers, real estate agents"},
+  lavista_est:{followers:426,posts:21,category:"Real Estate Agent",location:"Ahmedabad",goal:"Property buyers, sellers, investors",target:"Home buyers, investors — No Brokerage USP"},
+};
+
+const TYPE_COLORS={Reel:{bg:"#431407",color:"#fb923c"},Carousel:{bg:"#1e3a5f",color:"#60a5fa"},Post:{bg:"#14532d",color:"#4ade80"},Story:{bg:"#2e1065",color:"#c084fc"}};
+const DC={Management:"#8b5cf6",Content:"#ec4899",Sales:"#3b82f6",Tech:"#14b8a6",Creative:"#f97316"};
+const TKEY=new Date().toISOString().split("T")[0];
+const TSTR=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+let CU=null,TAB="update";
+
+function ini(n){return n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();}
+function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmtDate(d){try{return new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});}catch{return d;}}
+function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}}
+function lsSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+
+document.getElementById("loginBtn").onclick=doLogin;
+document.getElementById("uInp").onkeydown=e=>{if(e.key==="Enter")document.getElementById("pInp").focus();};
+document.getElementById("pInp").onkeydown=e=>{if(e.key==="Enter")doLogin();};
+document.getElementById("logoutBtn").onclick=doLogout;
+
 async function doLogin(){
-  const email = document.getElementById('login_email').value.trim();
-  const pass = document.getElementById('login_pass').value;
-  const msgEl = document.getElementById('loginMsg');
-  msgEl.style.color = 'var(--red)';
-  if(!supa){ msgEl.textContent = 'Configuration is not set — see SETUP-GUIDE.'; return; }
-  if(!email || !pass){ msgEl.textContent = 'Please enter both email and password.'; return; }
-  msgEl.textContent = 'Logging in...';
-  try{
-    const {error} = await supa.auth.signInWithPassword({email, password:pass});
-    if(error){ msgEl.textContent = error.message; return; }
-    document.getElementById('loginGate').classList.remove('show');
-    renderAll();
-  }catch(err){
-    msgEl.textContent = 'Connection problem: ' + err.message;
-  }
-}
-async function doSignup(){
-  const email = document.getElementById('login_email').value.trim();
-  const pass = document.getElementById('login_pass').value;
-  if(!supa){ document.getElementById('loginMsg').textContent = 'Configuration is not set — see SETUP-GUIDE.'; return; }
-  const {error} = await supa.auth.signUp({email, password:pass});
-  if(error){ document.getElementById('loginMsg').textContent = error.message; return; }
-  document.getElementById('loginMsg').style.color = 'var(--green)';
-  document.getElementById('loginMsg').textContent = 'Account created. Please log in now (check your email first if confirmation is enabled).';
-}
-async function checkSession(){
-  if(!supa){ return; }
-  try{
-    const {data:{session}} = await supa.auth.getSession();
-    if(session){ document.getElementById('loginGate').classList.remove('show'); }
-  }catch(err){
-    showToast('Session check failed, please log in again.', true);
-  }
-}
+  const uid=document.getElementById("uInp").value.trim().toLowerCase();
+  const pwd=document.getElementById("pInp").value;
+  const u=USERS.find(x=>x.id===uid);
+  if(!u){document.getElementById("errBox").style.display="block";document.getElementById("errBox").textContent="User not found.";return;}
 
-// ============ META (Instagram/Facebook) CONNECT ============
-function connectMeta(clientId){
-  if(!CONFIG.INSTAGRAM_APP_ID || CONFIG.INSTAGRAM_APP_ID.includes('YOUR-')){
-    alert('INSTAGRAM_APP_ID is not set in CONFIG. See SETUP-GUIDE.');
-    return;
-  }
-  const scope = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_comments,instagram_business_manage_messages';
-  const url = `https://www.instagram.com/oauth/authorize?client_id=${CONFIG.INSTAGRAM_APP_ID}&redirect_uri=${encodeURIComponent(CONFIG.REDIRECT_URI)}&state=${clientId}&scope=${scope}&response_type=code`;
-  window.location.href = url;
-}
-
-async function handleOAuthReturn(){
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get('code');
-  const state = params.get('state');
-  if(!code || !state) return;
-  window.history.replaceState({}, '', window.location.pathname);
-  if(!supa){ alert('Connected, but CONFIG not set so it cannot be saved yet.'); return; }
-
-  const {data:{session}} = await supa.auth.getSession();
-
-  // Facebook wala return: state 'fb_' se shuru hota hai
-  if(state.startsWith('fb_')){
-    const clientId = state.replace('fb_', '');
-    const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/exchange-facebook-token`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session?.access_token||CONFIG.SUPABASE_ANON_KEY}`},
-      body: JSON.stringify({code, clientId, redirectUri: CONFIG.REDIRECT_URI})
-    });
-    const result = await res.json();
-    if(!res.ok){ alert('Facebook connect failed: ' + (result.error||'unknown error')); return; }
-    alert(`Facebook Page connected: ${result.page_name||'Page'}`);
-    renderIntegrations();
-    return;
+  // Check custom password from database first (unless admin which is locked)
+  let validPass=u.pass;
+  if(!u.locked){
+    try{
+      const {data:pwData,error:pwErr}=await sb.from("user_passwords").select("password").eq("user_id",uid).limit(1);
+      if(!pwErr&&pwData&&pwData.length>0&&pwData[0].password){validPass=pwData[0].password;}
+    }catch(e){console.log("pw fetch error",e);}
   }
 
-  // Instagram wala return (jaisa pehle tha)
-  const clientId = state;
-  const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/exchange-meta-token`, {
-    method:'POST',
-    headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${session?.access_token||CONFIG.SUPABASE_ANON_KEY}`},
-    body: JSON.stringify({code, clientId, redirectUri: CONFIG.REDIRECT_URI})
-  });
-  const result = await res.json();
-  if(!res.ok){ alert('Connect failed: ' + (result.error||'unknown error')); return; }
-  alert(`Connected: @${result.ig_username||'account'}`);
-  renderIntegrations();
+  if(pwd!==validPass){document.getElementById("errBox").style.display="block";document.getElementById("errBox").textContent="Wrong password.";return;}
+
+  CU=u;
+  document.getElementById("errBox").style.display="none";
+  document.getElementById("loginWrap").style.display="none";
+  document.getElementById("appWrap").style.display="flex";
+  document.getElementById("hDate").textContent=TSTR;
+  const col=DC[u.dept]||"#6b7280";
+  const av=document.getElementById("hAvatar");
+  av.textContent=ini(u.name);
+  av.style.cssText=`width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:${col}33;border:2px solid ${col};color:${col};`;
+  document.getElementById("hName").textContent=u.name;
+  renderTabs();renderContent();
 }
 
-
-   function connectFacebookPage(clientId){
-     const scope = 'pages_show_list,pages_manage_posts,pages_read_engagement,business_management,public_profile';
-     const url = `https://www.facebook.com/v19.0/dialog/oauth?client_id=1052672241046775&redirect_uri=${encodeURIComponent(CONFIG.REDIRECT_URI)}&state=fb_${clientId}&scope=${scope}&response_type=code`;
-     window.location.href = url;
-   }
-
-async function renderIntegrations(){
-  const wrap = document.getElementById('integrationsList');
-  if(!wrap) return;
-  if(DB.clients.length===0){ wrap.innerHTML = `<div class="empty"><b>Add a client from the Clients tab first</b></div>`; return; }
-  let liveConnections = {};
-  if(supa){
-    const { data, error } = await supa.from('meta_connections').select('client_id, ig_username, page_name, fb_page_access_token');
-    if(!error && data){ data.forEach(row => { liveConnections[row.client_id] = row; }); }
+async function doLogout(){
+  // Record logout time in attendance
+  if(CU && !CU.isAdmin){
+    const now=new Date();
+    // Force IST
+    const istOff = 5.5 * 60 * 60 * 1000;
+    const istNow2 = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + istOff);
+    const logoutTime=`${String(istNow2.getHours()).padStart(2,"0")}:${String(istNow2.getMinutes()).padStart(2,"0")}`;
+    // Update today's attendance with logout time
+    await sb.from("attendance").update({logout_time:logoutTime}).eq("employee_id",CU.id).eq("date",TKEY).catch(()=>{});
   }
-  wrap.innerHTML = DB.clients.map(c=>{
-    const conn = liveConnections[c.id];
-    const igConnected = !!(conn && conn.ig_username);
-    const fbConnected = !!(conn && conn.fb_page_access_token);
-    return `<div class="row" style="align-items:center; padding:12px 0; border-bottom:1px solid var(--line)">
-      <div style="flex:2"><b>${c.name}</b></div>
-      <div style="flex:1">
-        ${igConnected ? `<span class="pill pill-active">IG · @${conn.ig_username}</span>` : `<span class="pill pill-pending">IG not connected</span>`}<br>
-        ${fbConnected ? `<span class="pill pill-active" style="margin-top:4px; display:inline-block;">FB · ${conn.page_name||'Connected'}</span>` : `<span class="pill pill-pending" style="margin-top:4px; display:inline-block;">FB not connected</span>`}
-      </div>
-      <button class="btn btn-sm ${igConnected?'btn-outline':'btn-gold'}" onclick="connectMeta('${c.id}')">${igConnected?'Reconnect IG':'Connect Instagram'}</button>
-      <button class="btn btn-sm ${fbConnected?'btn-outline':'btn-gold'}" style="margin-left:6px;" onclick="connectFacebookPage('${c.id}')">${fbConnected?'Reconnect FB':'Connect Facebook Page'}</button>
-    </div>`;
-  }).join('');
+  CU=null;
+  document.getElementById("loginWrap").style.display="flex";
+  document.getElementById("appWrap").style.display="none";
+  document.getElementById("uInp").value="";
+  document.getElementById("pInp").value="";
 }
 
-
-// ============ RELIABILITY HELPERS ============
-function showToast(msg, isError){
-  const t = document.createElement('div');
-  t.className = 'toast';
-  if(isError) t.style.background = 'var(--red)';
-  t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(()=>t.remove(), 4000);
-}
-async function fetchWithTimeout(url, opts={}, ms=15000){
-  const ctrl = new AbortController();
-  const id = setTimeout(()=>ctrl.abort(), ms);
-  try{
-    const res = await fetch(url, {...opts, signal: ctrl.signal});
-    clearTimeout(id);
-    return res;
-  }catch(err){
-    clearTimeout(id);
-    if(err.name === 'AbortError') throw new Error('Request took too long, please try again.');
-    throw err;
-  }
+function renderTabs(){
+  const isAdmin=CU.isAdmin;
+  const showExpenses=CU.isAdmin||CU.id==="piyush";
+  const showHrExpenses=CU.isAdmin||CU.id==="kinjal";
+  const tabs=[
+    {id:"update",label:"📝 Evening Update"},
+    {id:"attendance",label:"🕐 Attendance"},
+    {id:"clients",label:"📊 Client Tracker"},
+    {id:"planner",label:"📅 Content Planner"},
+    {id:"shoot",label:"📸 Shoot Checklist"},
+    ...(showExpenses?[{id:"expenses",label:"💰 Expenses"}]:[]),
+    ...(showHrExpenses?[{id:"hrexpenses",label:"🧾 HR Expenses"}]:[]),
+    ...(isAdmin?[{id:"team",label:"👥 Team View"},{id:"history",label:"🗂️ History"},{id:"attreport",label:"📊 Attendance Report"},{id:"adminpanel",label:"🔐 Manage Passwords"}]:[{id:"myhistory",label:"🗂️ My History"}])
+  ];
+  document.getElementById("tabsRow").innerHTML=tabs.map(t=>
+    `<button class="tab-btn${TAB===t.id?" active":""}" onclick="switchTab('${t.id}')">${t.label}</button>`
+  ).join("");
 }
 
-// ============ AI ASSISTANT ============
-async function askAI(){
-  const input = document.getElementById('aiInput');
-  const question = input.value.trim();
-  if(!question) return;
-  const log = document.getElementById('aiChatLog');
-  const btn = document.getElementById('aiAskBtn');
+function switchTab(t){TAB=t;renderTabs();renderContent();}
 
-  log.innerHTML += `<div class="chat-bubble chat-user">${question}</div>`;
-  input.value = '';
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>';
-  log.innerHTML += `<div class="chat-bubble chat-ai" id="aiPending">Thinking...</div>`;
-  log.scrollTop = log.scrollHeight;
-
-  const dataContext = {
-    clients: DB.clients.map(c=>({name:c.name, months:c.months, posts_per_month:c.posts, reels_per_month:c.reels, start:c.start})),
-    calendar_summary: DB.calendar.reduce((acc,e)=>{
-      const key = DB.clients.find(c=>c.id===e.clientId)?.name || 'unknown';
-      acc[key] = acc[key] || {pending:0, done:0};
-      acc[key][e.status]++;
-      return acc;
-    }, {})
-  };
-
-  try{
-    const res = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({
-        model:'claude-sonnet-5',
-        max_tokens:600,
-        messages:[{
-          role:'user',
-          content:`You are the internal assistant for Lavista, a real estate social media agency. Below is live client and content calendar data. Answer the user's question briefly and directly, based only on this data — do not guess if it isn't in the data.\n\nDATA:\n${JSON.stringify(dataContext)}\n\nQUESTION: ${question}`
-        }]
-      })
-    }, 20000);
-    const result = await res.json();
-    const text = result?.content?.find(b=>b.type==='text')?.text || 'Could not get a response, please try again.';
-    document.getElementById('aiPending').outerHTML = `<div class="chat-bubble chat-ai">${text.replace(/\n/g,'<br>')}</div>`;
-  }catch(err){
-    document.getElementById('aiPending').outerHTML = `<div class="chat-bubble chat-ai">Error: ${err.message}</div>`;
-  }finally{
-    btn.disabled = false;
-    btn.textContent = 'Ask';
-    log.scrollTop = log.scrollHeight;
-  }
+function renderContent(){
+  const c=document.getElementById("mainContent");
+  if(TAB==="update")c.innerHTML=buildUpdateForm();
+  else if(TAB==="clients"){c.innerHTML='<div class="loading">⏳ Loading...</div>';loadClients();}
+  else if(TAB==="planner")c.innerHTML=buildPlanner();
+  else if(TAB==="shoot")c.innerHTML=buildShootChecklist();
+  else if(TAB==="team"){c.innerHTML='<div class="loading">⏳ Loading...</div>';loadTeam();}
+  else if(TAB==="history"){c.innerHTML=buildHistoryPage();loadHistory();}
+  else if(TAB==="myhistory"){c.innerHTML=buildMyHistoryPage();loadMyHistory();}
+  else if(TAB==="adminpanel"){c.innerHTML='<div class="loading">⏳ Loading...</div>';loadAdminPanel();}
+  else if(TAB==="expenses"){c.innerHTML='<div class="loading">⏳ Loading...</div>';loadExpenses();}
+  else if(TAB==="hrexpenses"){c.innerHTML='<div class="loading">⏳ Loading...</div>';loadHrExpenses();}
+  else if(TAB==="attendance"){c.innerHTML='<div class="loading">⏳ Loading...</div>';loadAttendance();}
+  else if(TAB==="attreport"){c.innerHTML='<div class="loading">⏳ Loading...</div>';loadAttReport();}
 }
 
-// ============ CONTENT UPLOAD ============
-  async function loadClients(){
-  const { data, error } = await supa.from('clients').select('*').order('created_at');
-  if(!error && data){
-    DB.clients = data.map(c => ({id:c.id, name:c.name, wa:c.wa||'', start:c.start, months:c.months, posts:c.posts, reels:c.reels}));
-  }
-}
-  function populateClientDropdown(){
-  const sel = document.getElementById('cu_client');
-  if(!sel) return;
-  sel.innerHTML = DB.clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
-}
-
-async function uploadContent(){
-  const statusEl = document.getElementById('cu_status');
-  const fileInput = document.getElementById('cu_file');
-  const clientId = document.getElementById('cu_client').value;
-  const type = document.getElementById('cu_type').value;
-  const caption = document.getElementById('cu_caption').value.trim();
-  const hashtags = document.getElementById('cu_hashtags').value.trim();
-  const scheduledDate = document.getElementById('cu_date').value;
-  const scheduledTime = document.getElementById('cu_time').value;
-
-  if(!fileInput.files[0]){ statusEl.textContent = 'Please select a file first.'; statusEl.style.color='var(--red)'; return; }
-  if(!clientId){ statusEl.textContent = 'Please select a client.'; statusEl.style.color='var(--red)'; return; }
-
-  const file = fileInput.files[0];
-  const filePath = `${clientId}/${Date.now()}_${file.name}`;
-  const { data: { session } } = await supa.auth.getSession();
-
-  statusEl.style.color = 'var(--muted)';
-  statusEl.innerHTML = '<span class="spinner"></span> Uploading... 0%';
-
-  try{
-    await new Promise((resolve, reject) => {
-      const upload = new tus.Upload(file, {
-        endpoint: `${CONFIG.SUPABASE_URL}/storage/v1/upload/resumable`,
-        retryDelays: [0, 3000, 5000, 10000, 20000],
-        headers: {
-          authorization: `Bearer ${session?.access_token || CONFIG.SUPABASE_ANON_KEY}`,
-          'x-upsert': 'true',
-        },
-        uploadDataDuringCreation: true,
-        removeFingerprintOnSuccess: true,
-        metadata: {
-          bucketName: 'client-content',
-          objectName: filePath,
-          contentType: file.type,
-          cacheControl: '3600',
-        },
-        chunkSize: 6 * 1024 * 1024,
-        onError: (error) => reject(error),
-        onProgress: (bytesUploaded, bytesTotal) => {
-          const pct = ((bytesUploaded / bytesTotal) * 100).toFixed(0);
-          statusEl.innerHTML = `<span class="spinner"></span> Uploading... ${pct}%`;
-        },
-        onSuccess: () => resolve(),
-      });
-
-      upload.findPreviousUploads().then((previousUploads) => {
-        if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
-        upload.start();
-      });
-    });
-
-    const { data: urlData } = supa.storage.from('client-content').getPublicUrl(filePath);
-    const mediaUrl = urlData.publicUrl;
-
-    statusEl.innerHTML = '<span class="spinner"></span> Saving...';
-
-    const { error: insertError } = await supa.from('content_queue').insert({
-      client_id: clientId,
-      media_url: mediaUrl,
-      media_type: type,
-      caption: caption,
-      hashtags: hashtags,
-      scheduled_date: scheduledDate || null,
-      scheduled_time: scheduledTime || null,
-      status: 'ready'
-    });
-    if(insertError) throw new Error('Save failed: ' + insertError.message);
-
-    statusEl.style.color = 'var(--green)';
-    statusEl.textContent = 'Upload complete! Check the Content Queue below.';
-    ['cu_caption','cu_hashtags','cu_date','cu_time'].forEach(id=>document.getElementById(id).value='');
-    fileInput.value='';
-    renderContentQueue();
-  }catch(err){
-    statusEl.style.color = 'var(--red)';
-    statusEl.textContent = 'Error: ' + (err.message || err);
-  }
+// ═══ UPDATE FORM ═══
+function buildUpdateForm(){
+  const col=DC[CU.dept]||"#6b7280";
+  const hr=new Date().getHours();
+  const rem=hr<18?`<div class="reminder-banner">⏰ Submit your evening update after 6 PM. It's currently ${new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}.</div>`:"";
+  return `${rem}<div class="card" style="border:1px solid ${col}33">
+    <div class="update-header">
+      <div class="update-avatar" style="background:${col}22;border:2px solid ${col};color:${col}">${ini(CU.name)}</div>
+      <div><div style="font-size:17px;font-weight:700">🌙 Evening Update — ${TSTR}</div><div style="color:${col};font-size:12px">${CU.name} • ${CU.role}</div></div>
+      <select id="statusSel" style="margin-left:auto"><option>Not Started</option><option>In Progress</option><option selected>Done</option></select>
+    </div>
+    <div style="margin-bottom:16px"><label class="form-label">✅ What did you do today?</label><textarea id="kyaKiyaTxt" placeholder="Describe all of today's work..."></textarea></div>
+    <div style="margin-bottom:16px"><label class="form-label">📋 Completed Tasks</label>
+      <div id="taskList"><input class="task-input" id="tk_0" placeholder="Task 1" /><input class="task-input" id="tk_1" placeholder="Task 2" /></div>
+      <button class="btn-add" onclick="addTask()">+ Add Task</button></div>
+    <div style="margin-bottom:16px"><label class="form-label">⏳ Pending / For Tomorrow</label><textarea id="pendingTxt" style="min-height:70px" placeholder="Work that wasn't finished today..."></textarea></div>
+    ${(CU.dept==="Sales"||CU.dept==="Management")?`<div style="margin-bottom:16px"><label class="form-label">📞 Calls Count</label><input class="task-input" id="callsTxt" placeholder="Kitne calls kiye aaj" /></div>`:""}
+    <div style="display:flex;align-items:center;margin-top:8px"><button class="btn-save" onclick="saveUpdate()">💾 Submit Evening Update</button><span class="saved-tag" id="savedTag">✓ Saved!</span></div>
+  </div>`;
 }
 
-async function renderContentQueue(){
-  const wrap = document.getElementById('contentQueueList');
-  if(!wrap || !supa) return;
-  const { data, error } = await supa.from('content_queue').select('*').order('created_at', {ascending:false}).limit(20);
-  if(error){ wrap.innerHTML = `<div class="empty">Error loading content: ${error.message}</div>`; return; }
-  if(!data || data.length===0){ wrap.innerHTML = `<div class="empty"><b>No content uploaded yet</b></div>`; return; }
-  wrap.innerHTML = data.map(item=>{
-    const mediaPreview = item.media_type === 'video'
-      ? `<video src="${item.media_url}" controls style="width:100%; max-width:220px; border-radius:8px; display:block;"></video>`
-      : `<img src="${item.media_url}" style="width:100%; max-width:220px; border-radius:8px; display:block; object-fit:cover;">`;
+function addTask(){
+  const list=document.getElementById("taskList");
+  const i=list.children.length;
+  const inp=document.createElement("input");
+  inp.className="task-input";inp.id=`tk_${i}`;inp.placeholder=`Task ${i+1}`;
+  list.appendChild(inp);
+}
 
-    // Client ka naam nikaalo
-    const client = DB.clients.find(c => c.id === item.client_id);
-    const clientName = client ? client.name : 'Unknown client';
+async function saveUpdate(){
+  const tasks=[];
+  document.querySelectorAll("[id^='tk_']").forEach(el=>{if(el.value)tasks.push(el.value);});
+  const callsEl=document.getElementById("callsTxt");
+  const data={employee_id:CU.id,employee_name:CU.name,role:CU.role,dept:CU.dept,date:TKEY,
+    kya_kiya:document.getElementById("kyaKiyaTxt").value,
+    pending:document.getElementById("pendingTxt").value,
+    calls:callsEl?callsEl.value:"",status:document.getElementById("statusSel").value,
+    tasks:JSON.stringify(tasks),submitted_at:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})};
+  const {error}=await sb.from('daily_updates').upsert(data,{onConflict:'employee_id,date'});
+  const tag=document.getElementById("savedTag");
+  tag.style.color=error?"#f87171":"#16a34a";
+  tag.textContent=error?"❌ Error!":"✓ Saved!";
+  tag.style.display="inline";
+  setTimeout(()=>tag.style.display="none",3000);
+}
 
-    // Date/Day/Time banao
-    let scheduleInfo = '<span style="color:var(--muted)">No date/time set</span>';
-    if(item.scheduled_date){
-      const d = new Date(item.scheduled_date + 'T00:00:00');
-      const dayName = d.toLocaleDateString('en-IN', {weekday:'long'});
-      const dateStr = d.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
-      const timeStr = item.scheduled_time || '—';
-      scheduleInfo = `📅 ${dateStr} (${dayName}) · 🕐 ${timeStr}`;
+// ═══ CLIENT TRACKER with CHART ═══
+async function loadClients(){
+  const {data}=await sb.from('client_tracker').select('*').eq('date',TKEY);
+  const cm={};if(data)data.forEach(r=>cm[r.client_id]=r);
+
+  // Check pending alerts for today
+  const today=DAYS[new Date().getDay()===0?6:new Date().getDay()-1];
+  let alerts=[];
+  Object.keys(WEEKLY_PLAN).forEach(cid=>{
+    const todayPost=WEEKLY_PLAN[cid].find(p=>p.day===today);
+    if(todayPost){
+      const stKey=`ps_${cid}_${today}_${TKEY}`;
+      const status=localStorage.getItem(stKey)||"pending";
+      if(status==="pending"){
+        const cname=CLIENT_INFO[cid]?.category?.split(" ")[0]||cid;
+        const cn=CLIENTS.find(x=>x.id===cid)?.name||cid;
+        alerts.push(`${cn} — ${todayPost.type} (${todayPost.time})`);
+      }
     }
+  });
 
-    return `
-    <div class="card" style="margin-bottom:10px">
-      <div style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex-shrink:0;">${mediaPreview}</div>
-        <div style="flex:1; min-width:200px;">
-          <span class="pill pill-post" style="margin-bottom:6px; display:inline-block;">📱 ${clientName}</span><br>
-          <b>${item.property_name||'(no name)'}</b> · ${item.location||''} · ${item.price||''}<br>
-          <span class="pill ${item.status==='ready'?'pill-active':item.status==='published'?'pill-done':'pill-pending'}">${item.status}</span>
-          <div style="margin-top:8px; font-size:13px; font-weight:700; color:var(--brown);">${scheduleInfo}</div>
-          <div style="margin-top:8px; font-size:13px; white-space:pre-wrap;">${item.caption || '<span style="color:var(--muted)">No caption yet</span>'}</div>
-          <div style="margin-top:6px; font-size:12px; color:var(--muted)">${item.hashtags||''}</div>
-          <button class="close-x" style="margin-top:8px;" onclick="deleteContentItem('${item.id}', '${item.media_url}')">✕ Delete</button>
+  let alertHtml="";
+  if(alerts.length>0){
+    alertHtml=`<div class="alert-banner">🔔 <b>Today's pending posts:</b> ${alerts.join(" | ")} — go mark them in Content Planner!</div>`;
+  }
+
+  // Build chart data
+  const chartLabels=CLIENTS.map(c=>c.name.split(" ")[0]);
+  const doneData=CLIENTS.map(c=>{const d=cm[c.id]||{};return (d.reels||0)+(d.carousels||0)+(d.posts||0)+(d.stories||0);});
+  const targetData=CLIENTS.map(c=>c.t.reels+c.t.carousels+c.t.posts+c.t.stories);
+
+  document.getElementById("mainContent").innerHTML=`
+  ${alertHtml}
+  <div class="chart-wrap">
+    <div class="chart-title">📊 Weekly Progress — Done vs Target</div>
+    <div style="position:relative;height:180px"><canvas id="progressChart"></canvas></div>
+  </div>
+  <div class="section-title">📊 Client Work Tracker — This Week</div>
+  <div class="grid2">${CLIENTS.map(c=>{
+    const d=cm[c.id]||{reels:0,carousels:0,posts:0,stories:0,notes:""};
+    const tot=(d.reels||0)+(d.carousels||0)+(d.posts||0)+(d.stories||0);
+    const tar=c.t.reels+c.t.carousels+c.t.posts+c.t.stories;
+    const pct=Math.min(100,Math.round(tot/tar*100));
+    return `<div class="client-card" style="background:${c.bg};border:1px solid ${c.color}44">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-size:22px">${c.icon}</span>
+        <div><div style="font-weight:700;font-size:14px">${c.name}</div>
+        <div style="color:${c.color};font-size:11px" id="pct_${c.id}">${pct}% complete</div></div>
+      </div>
+      <div class="progress-bg"><div class="progress-fill" id="bar_${c.id}" style="background:${c.color};width:${pct}%"></div></div>
+      ${[{key:"reels",label:"🎬 Reels",tar:c.t.reels},{key:"carousels",label:"📂 Carousels",tar:c.t.carousels},{key:"posts",label:"🖼️ Posts",tar:c.t.posts},{key:"stories",label:"📱 Stories",tar:c.t.stories}].map(r=>`
+      <div class="counter-row">
+        <span style="color:#d1d5db;font-size:13px">${r.label}</span>
+        <div class="counter-right">
+          <span class="target-label">Target:${r.tar}</span>
+          <button class="btn-minus" onclick="updClient('${c.id}','${r.key}',-1,'${c.color}',${r.tar})">−</button>
+          <span class="count-num" id="cv_${c.id}_${r.key}" style="color:${(d[r.key]||0)>=r.tar?c.color:"#fff"}">${d[r.key]||0}</span>
+          <button class="btn-plus" style="background:${c.color}" onclick="updClient('${c.id}','${r.key}',1,'${c.color}',${r.tar})">+</button>
+        </div>
+      </div>`).join("")}
+      <textarea class="client-note" placeholder="Notes / pending / issues..." onchange="saveNote('${c.id}',this.value)">${escHtml(d.notes||"")}</textarea>
+    </div>`;
+  }).join("")}</div>`;
+
+  // Init chart
+  setTimeout(()=>{
+    const ctx=document.getElementById("progressChart");
+    if(!ctx)return;
+    new Chart(ctx,{
+      type:"bar",
+      data:{
+        labels:chartLabels,
+        datasets:[
+          {label:"Done",data:doneData,backgroundColor:["#f9731688","#ec489988","#14b8a688","#eab30888","#a78bfa88"],borderColor:["#f97316","#ec4899","#14b8a6","#eab308","#a78bfa"],borderWidth:2,borderRadius:6},
+          {label:"Target",data:targetData,backgroundColor:"#ffffff11",borderColor:"#ffffff33",borderWidth:1,borderRadius:6}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#9ca3af",font:{size:11}}}},scales:{x:{ticks:{color:"#6b7280",font:{size:10}},grid:{color:"#1e1e2e"}},y:{ticks:{color:"#6b7280",font:{size:10}},grid:{color:"#1e1e2e"},beginAtZero:true}}}
+    });
+  },100);
+}
+
+async function updClient(cid,field,delta,color,tar){
+  const c=CLIENTS.find(x=>x.id===cid);
+  const el=document.getElementById(`cv_${cid}_${field}`);
+  const newVal=Math.max(0,(parseInt(el.textContent)||0)+delta);
+  el.textContent=newVal;el.style.color=newVal>=tar?color:"#fff";
+  await sb.from('client_tracker').upsert({client_id:cid,date:TKEY,[field]:newVal},{onConflict:'client_id,date'});
+  const allF=["reels","carousels","posts","stories"];
+  const tot=allF.reduce((s,f)=>{const v=document.getElementById(`cv_${cid}_${f}`);return s+(v?parseInt(v.textContent)||0:0);},0);
+  const ttar=c.t.reels+c.t.carousels+c.t.posts+c.t.stories;
+  const pct=Math.min(100,Math.round(tot/ttar*100));
+  const bar=document.getElementById(`bar_${cid}`);const pctEl=document.getElementById(`pct_${cid}`);
+  if(bar)bar.style.width=pct+"%";if(pctEl)pctEl.textContent=pct+"% complete";
+}
+
+async function saveNote(cid,val){
+  await sb.from("client_tracker").upsert({client_id:cid,date:TKEY,notes:val},{onConflict:"client_id,date"});
+}
+
+// ═══ CONTENT PLANNER with CAPTION + SCRIPT ═══
+function buildPlanner(){
+  const clientIds=Object.keys(WEEKLY_PLAN);
+  const cnames={creata:"Creata Buildcon",nityam:"Nityam Harmony",scalixo:"Scalixo Media",lavista:"Lavista Marketing",lavista_est:"Lavista Estate"};
+  const cicons={creata:"🏗️",nityam:"🏠",scalixo:"📱",lavista:"🚀",lavista_est:"🏆"};
+  let html=`<div class="section-title">📅 Content Planner — Weekly Schedule</div>
+  <div class="planner-tabs">`;
+  clientIds.forEach((id,i)=>{
+    html+=`<button class="planner-tab${i===0?" active":""}" onclick="showPlanner('${id}',this)">${cicons[id]} ${cnames[id]}</button>`;
+  });
+  html+=`</div>`;
+  clientIds.forEach((id,i)=>{
+    const plan=WEEKLY_PLAN[id];
+    const info=CLIENT_INFO[id];
+    const c=CLIENTS.find(x=>x.id===id)||{color:"#7c3aed"};
+    html+=`<div class="planner-section${i===0?" active":""}" id="planner-${id}">
+    <div class="client-info-bar" style="border-color:${c.color}44">
+      <span class="ci-icon">${cicons[id]}</span>
+      <div><div class="ci-name">${cnames[id]}</div><div class="ci-meta">${info.category} • ${info.location}</div></div>
+      <div class="ci-stats">
+        <div class="ci-stat"><div class="ci-stat-num" style="color:${c.color}">${info.followers}</div><div class="ci-stat-lbl">Followers</div></div>
+        <div class="ci-stat"><div class="ci-stat-num" style="color:${c.color}">${info.posts}</div><div class="ci-stat-lbl">Posts</div></div>
+      </div>
+    </div>
+    <div class="week-grid">`;
+    plan.forEach(day=>{
+      const tc=TYPE_COLORS[day.type]||{bg:"#1a1a2e",color:"#fff"};
+      const stKey=`ps_${id}_${day.day}_${TKEY}`;
+      const saved=localStorage.getItem(stKey)||"pending";
+      const capKey=`cap_${id}_${day.day}`;
+      const savedCap=localStorage.getItem(capKey)||"";
+      html+=`<div class="day-col">
+        <div class="day-label">${day.day}</div>
+        <div class="content-pill" style="background:${tc.bg};color:${tc.color}">${day.type}</div>
+        <div class="content-idea">${day.idea}</div>
+        <div class="content-time">⏰ ${day.time}</div>
+        <div class="content-assign">👤 ${day.assign}</div>
+        <select class="post-status" onchange="savePostStatus('${id}','${day.day}',this.value)" style="border-color:${saved==="posted"?"#16a34a":saved==="scheduled"?"#f59e0b":"#2d2d44"}">
+          <option value="pending"${saved==="pending"?" selected":""}>⏳ Pending</option>
+          <option value="scheduled"${saved==="scheduled"?" selected":""}>📅 Scheduled</option>
+          <option value="posted"${saved==="posted"?" selected":""}>✅ Posted</option>
+        </select>
+        <button class="btn-caption" onclick="toggleCaption('cap_area_${id}_${day.day}')">💬 Caption/Script</button>
+        <div id="cap_area_${id}_${day.day}" style="display:none;margin-top:6px">
+          <div class="caption-box">
+            <div class="caption-label">📝 Ready Caption</div>
+            <div class="caption-text" style="font-size:10px;color:#9ca3af;margin-bottom:4px">${escHtml(day.caption)}</div>
+          </div>
+          <div class="caption-box" style="margin-top:6px">
+            <div class="caption-label">🎬 Script / Shot List</div>
+            <div class="caption-text" style="font-size:10px;color:#9ca3af;margin-bottom:4px;white-space:pre-line">${escHtml(day.script)}</div>
+          </div>
+          <textarea class="caption-input" id="custom_cap_${id}_${day.day}" placeholder="Custom notes / edited caption..." onchange="saveCaption('${id}','${day.day}',this.value)">${escHtml(savedCap)}</textarea>
+        </div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+  return html;
+}
+
+function showPlanner(id,btn){
+  document.querySelectorAll(".planner-section").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".planner-tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("planner-"+id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function toggleCaption(id){
+  const el=document.getElementById(id);
+  if(el)el.style.display=el.style.display==="none"?"block":"none";
+}
+
+function savePostStatus(clientId,day,val){
+  localStorage.setItem(`ps_${clientId}_${day}_${TKEY}`,val);
+  event.target.style.borderColor=val==="posted"?"#16a34a":val==="scheduled"?"#f59e0b":"#2d2d44";
+}
+
+function saveCaption(clientId,day,val){
+  localStorage.setItem(`cap_${clientId}_${day}`,val);
+}
+
+// ═══ SHOOT CHECKLIST ═══
+function buildShootChecklist(){
+  const cnames={creata:"Creata Buildcon",nityam:"Nityam Harmony",scalixo:"Scalixo Media",lavista:"Lavista Marketing",lavista_est:"Lavista Estate"};
+  const cicons={creata:"🏗️",nityam:"🏠",scalixo:"📱",lavista:"🚀",lavista_est:"🏆"};
+  const cids=Object.keys(SHOOT_CHECKLISTS);
+  let html=`<div class="section-title">📸 Shoot Checklist — Videographer Guide</div>
+  <p style="font-size:12px;color:#6b7280;margin-bottom:16px">Follow this checklist while shooting for each client. Tick items as you complete them.</p>
+  <div class="planner-tabs">`;
+  cids.forEach((id,i)=>{
+    html+=`<button class="planner-tab${i===0?" active":""}" onclick="showShoot('${id}',this)">${cicons[id]} ${cnames[id]}</button>`;
+  });
+  html+=`</div>`;
+  cids.forEach((id,i)=>{
+    const items=SHOOT_CHECKLISTS[id];
+    const c=CLIENTS.find(x=>x.id===id)||{color:"#7c3aed"};
+    html+=`<div class="planner-section${i===0?" active":""}" id="shoot-${id}">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="font-size:14px;font-weight:700">${cicons[id]} ${cnames[id]} — Shoot Checklist</div>
+      <button class="refresh-btn" onclick="resetChecklist('${id}')">🔄 Reset</button>
+    </div>
+    <div class="card" style="border:1px solid ${c.color}33;padding:16px">
+      ${items.map((item,idx)=>{
+        const ck=`shoot_${id}_${idx}`;
+        const checked=localStorage.getItem(ck)==="1";
+        return `<div class="checklist-item">
+          <input type="checkbox" class="check-cb" id="${ck}" ${checked?"checked":""} onchange="saveCheck('${ck}',this.checked,'lbl_${ck}')">
+          <label class="check-label${checked?" done":""}" id="lbl_${ck}" for="${ck}">${item}</label>
+        </div>`;
+      }).join("")}
+    </div>
+    <div style="background:#111118;border:1px solid ${c.color}33;border-radius:12px;padding:16px;margin-top:12px">
+      <div style="font-size:12px;font-weight:700;color:#a78bfa;margin-bottom:8px">📝 Shoot Notes / Custom Items</div>
+      <textarea style="min-height:80px" placeholder="Write extra shots or notes here..." id="shoot_notes_${id}" onchange="saveShootNote('${id}',this.value)">${escHtml(localStorage.getItem('snote_'+id)||"")}</textarea>
+    </div>
+    </div>`;
+  });
+  return html;
+}
+
+function showShoot(id,btn){
+  document.querySelectorAll(".planner-section").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".planner-tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("shoot-"+id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function saveCheck(key,val,lblId){
+  localStorage.setItem(key,val?"1":"0");
+  const lbl=document.getElementById(lblId);
+  if(lbl)lbl.className="check-label"+(val?" done":"");
+}
+
+function resetChecklist(id){
+  const items=SHOOT_CHECKLISTS[id];
+  items.forEach((_,idx)=>{
+    const ck=`shoot_${id}_${idx}`;
+    localStorage.removeItem(ck);
+    const cb=document.getElementById(ck);
+    const lbl=document.getElementById("lbl_"+ck);
+    if(cb)cb.checked=false;
+    if(lbl)lbl.className="check-label";
+  });
+}
+
+function saveShootNote(id,val){localStorage.setItem("snote_"+id,val);}
+
+// ═══ TEAM VIEW ═══
+async function loadTeam(){
+  const {data}=await sb.from("daily_updates").select("*").eq("date",TKEY);
+  const um={};if(data)data.forEach(r=>um[r.employee_id]=r);
+  const members=USERS.filter(u=>!u.isAdmin);
+  const SC={"Done":"#16a34a","In Progress":"#f59e0b","Not Started":"#6b7280"};
+  const upds=members.map(u=>({...u,...(um[u.id]||{kya_kiya:"",pending:"",calls:"",status:"Not Started",tasks:"[]"})}));
+  const done=upds.filter(u=>u.status==="Done").length;
+  const inp=upds.filter(u=>u.status==="In Progress").length;
+  const ns=upds.filter(u=>u.status==="Not Started").length;
+  document.getElementById("mainContent").innerHTML=`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div class="section-title" style="margin-bottom:0">👑 Team Evening Updates — ${TSTR}</div>
+    <button class="refresh-btn" onclick="switchTab('team')">🔄 Refresh</button>
+  </div>
+  <div class="grid3" style="margin-bottom:20px">
+    <div class="stat-card" style="border:1px solid #16a34a44"><div class="stat-num" style="color:#16a34a">${done}</div><div class="stat-lbl">Submitted ✓</div></div>
+    <div class="stat-card" style="border:1px solid #f59e0b44"><div class="stat-num" style="color:#f59e0b">${inp}</div><div class="stat-lbl">In Progress</div></div>
+    <div class="stat-card" style="border:1px solid #6b728044"><div class="stat-num" style="color:#6b7280">${ns}</div><div class="stat-lbl">Pending ⚠️</div></div>
+  </div>
+  <div class="grid2">${upds.map(u=>{
+    const col=DC[u.dept]||"#6b7280";
+    const sc=SC[u.status]||"#6b7280";
+    let tasks=[];try{tasks=JSON.parse(u.tasks||"[]");}catch{}
+    tasks=tasks.filter(t=>t);
+    return `<div class="member-card" style="border:1px solid ${col}33">
+      <div class="member-header">
+        <div class="avatar" style="width:36px;height:36px;background:${col}22;border:2px solid ${col};color:${col};font-size:13px">${ini(u.name)}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:14px">${u.name}</div><div style="color:${col};font-size:11px">${u.role}</div></div>
+        <span class="status-badge" style="background:${sc}22;color:${sc};border:1px solid ${sc}44">${u.status}</span>
+      </div>
+      ${u.submitted_at?`<div style="color:#4b5563;font-size:10px;margin-bottom:8px">🕐 ${u.submitted_at}</div>`:""}
+      ${u.kya_kiya?`<div class="update-block"><div class="update-lbl" style="color:#16a34a">✅ What was done</div><div class="update-txt">${escHtml(u.kya_kiya)}</div></div>`:""}
+      ${tasks.length?`<div class="update-block"><div class="update-lbl" style="color:#9ca3af">📋 Tasks</div>${tasks.map(t=>`<div class="task-line" style="border-left:2px solid ${col}44">• ${escHtml(t)}</div>`).join("")}</div>`:""}
+      ${u.pending?`<div class="update-block"><div class="update-lbl" style="color:#f59e0b">⏳ Pending</div><div class="update-txt">${escHtml(u.pending)}</div></div>`:""}
+      ${u.calls?`<div class="update-block"><div class="update-lbl" style="color:#3b82f6">📞 Calls</div><div class="update-txt">${escHtml(u.calls)}</div></div>`:""}
+      ${!u.kya_kiya&&!tasks.length?`<div class="no-update-txt">⚠️ Update not submitted.</div>`:""}
+    </div>`;
+  }).join("")}</div>`;
+}
+
+// ═══ HISTORY ═══
+function buildHistoryPage(){
+  const weekAgo=new Date(Date.now()-7*24*60*60*1000).toISOString().split("T")[0];
+  return `<div class="section-title">🗂️ History</div>
+  <div class="history-filters">
+    <div><label class="form-label" style="margin-bottom:4px">From</label><input type="date" class="date-input" id="fromDate" value="${weekAgo}" /></div>
+    <div><label class="form-label" style="margin-bottom:4px">To</label><input type="date" class="date-input" id="toDate" value="${TKEY}" /></div>
+    <div><label class="form-label" style="margin-bottom:4px">Employee</label>
+      <select class="emp-filter" id="empFilter"><option value="">All</option>${USERS.filter(u=>!u.isAdmin).map(u=>`<option value="${u.id}">${u.name}</option>`).join("")}</select></div>
+    <button class="filter-btn" onclick="loadHistory()">🔍 Search</button>
+  </div>
+  <div id="historyResults"><div class="loading">⏳ Loading...</div></div>`;
+}
+
+async function loadHistory(){
+  const from=document.getElementById("fromDate")?.value||TKEY;
+  const to=document.getElementById("toDate")?.value||TKEY;
+  const emp=document.getElementById("empFilter")?.value||"";
+  let q=sb.from("daily_updates").select("*").gte("date",from).lte("date",to).order("date",{ascending:false});
+  if(emp)q=q.eq("employee_id",emp);
+  const {data,error}=await q;
+  const el=document.getElementById("historyResults");
+  if(error||!data||!data.length){el.innerHTML='<div class="no-data">📭 No updates found.</div>';return;}
+  const SC={"Done":"#16a34a","In Progress":"#f59e0b","Not Started":"#6b7280"};
+  el.innerHTML=data.map(u=>{
+    const col=DC[u.dept]||"#6b7280";const sc=SC[u.status]||"#6b7280";
+    let tasks=[];try{tasks=JSON.parse(u.tasks||"[]");}catch{}tasks=tasks.filter(t=>t);
+    return `<div class="history-card" style="border-left:3px solid ${col}">
+      <div class="history-card-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="avatar" style="width:36px;height:36px;background:${col}22;border:2px solid ${col};color:${col};font-size:13px">${ini(u.employee_name||"?")}</div>
+          <div><div style="font-weight:600;font-size:14px">${u.employee_name||u.employee_id}</div><div style="color:${col};font-size:11px">${u.role||""}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="background:#1a1a2e;border-radius:6px;padding:2px 8px;font-size:11px;color:#9ca3af">📅 ${fmtDate(u.date)}</span>
+          ${u.submitted_at?`<span style="color:#4b5563;font-size:11px">🕐 ${u.submitted_at}</span>`:""}
+          <span class="status-badge" style="background:${sc}22;color:${sc};border:1px solid ${sc}44">${u.status}</span>
+          <button onclick="deleteHistory(${u.id})" style="background:#2d1a1a;border:1px solid #7f1d1d;border-radius:6px;padding:3px 8px;color:#f87171;font-size:11px;cursor:pointer">🗑️ Delete</button>
         </div>
       </div>
+      ${u.kya_kiya?`<div class="update-block"><div class="update-lbl" style="color:#16a34a">✅ What was done</div><div class="update-txt">${escHtml(u.kya_kiya)}</div></div>`:""}
+      ${tasks.length?`<div class="update-block"><div class="update-lbl" style="color:#9ca3af">📋 Tasks</div>${tasks.map(t=>`<div class="task-line" style="border-left:2px solid ${col}44">• ${escHtml(t)}</div>`).join("")}</div>`:""}
+      ${u.pending?`<div class="update-block"><div class="update-lbl" style="color:#f59e0b">⏳ Pending</div><div class="update-txt">${escHtml(u.pending)}</div></div>`:""}
+      ${u.calls?`<div class="update-block"><div class="update-lbl" style="color:#3b82f6">📞 Calls</div><div class="update-txt">${escHtml(u.calls)}</div></div>`:""}
     </div>`;
-  }).join('');
-}
-  async function deleteContentItem(id, mediaUrl){
-  if(!confirm('Permanently delete this content (including the image/video)?')) return;
-  try{
-    const urlParts = mediaUrl.split('/client-content/');
-    const filePath = urlParts[1];
-    if(filePath){
-      await supa.storage.from('client-content').remove([filePath]);
-    }
-    const { error } = await supa.from('content_queue').delete().eq('id', id);
-    if(error){ alert('Delete failed: ' + error.message); return; }
-    renderContentQueue();
-  }catch(err){
-    alert('Error: ' + err.message);
-  }
+  }).join("");
 }
 
-const STORE_KEY = 'lavista_client_os_v1';
-let DB = JSON.parse(localStorage.getItem(STORE_KEY) || '{"clients":[],"calendar":[]}');
-
-function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); renderAll(); }
-
-document.querySelectorAll('.tab-btn').forEach(btn=>{
-  btn.onclick = ()=>{
-    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    document.querySelectorAll('.tab-panel').forEach(p=>p.style.display='none');
-    document.getElementById('tab-'+btn.dataset.tab).style.display='block';
-    renderAll();
-  };
-});
-
-document.getElementById('dateNow').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long', year:'numeric', month:'long', day:'numeric'});
-
-function bestTimeFor(dateObj, type){
-  const day = dateObj.getDay();
-  if(type==='reel'){
-    return (day===0||day===6) ? '11:00 AM' : '8:00 PM';
-  }
-  return (day===0||day===6) ? '10:30 AM' : '7:30 PM';
+async function deleteHistory(id){
+  if(!confirm("Do you want to permanently delete this update?"))return;
+  const {error}=await sb.from("daily_updates").delete().eq("id",id);
+  if(error){alert("Error: "+error.message);return;}
+  loadHistory();
 }
 
-async function addClient(){
-  const name = document.getElementById('c_name').value.trim();
-  const wa = document.getElementById('c_wa').value.trim();
-  const start = document.getElementById('c_start').value;
-  const months = parseInt(document.getElementById('c_months').value)||1;
-  const posts = parseInt(document.getElementById('c_posts').value)||0;
-  const reels = parseInt(document.getElementById('c_reels').value)||0;
-  if(!name || !start){ alert('Client name and start date are required'); return; }
-  const id = 'cl_'+Date.now();
-  const { error } = await supa.from('clients').insert({id, name, wa, start, months, posts, reels});
-  if(error){ alert('Failed to add client: ' + error.message); return; }
-  generateCalendarForClient(id);
-  ['c_name','c_wa'].forEach(f=>document.getElementById(f).value='');
-  await loadClients();
-  save();
-  switchTab('clients');
+function buildMyHistoryPage(){
+  const weekAgo=new Date(Date.now()-7*24*60*60*1000).toISOString().split("T")[0];
+  return `<div class="section-title">🗂️ Meri History — ${CU.name}</div>
+  <div class="history-filters">
+    <div><label class="form-label" style="margin-bottom:4px">From</label><input type="date" class="date-input" id="myFromDate" value="${weekAgo}" /></div>
+    <div><label class="form-label" style="margin-bottom:4px">To</label><input type="date" class="date-input" id="myToDate" value="${TKEY}" /></div>
+    <button class="filter-btn" onclick="loadMyHistory()">🔍 Search</button>
+  </div>
+  <div id="myHistoryResults"><div class="loading">⏳ Loading...</div></div>`;
 }
 
-function switchTab(name){
-  document.querySelector(`.tab-btn[data-tab="${name}"]`).click();
+async function loadMyHistory(){
+  const from=document.getElementById("myFromDate")?.value||TKEY;
+  const to=document.getElementById("myToDate")?.value||TKEY;
+  const {data,error}=await sb.from("daily_updates").select("*").eq("employee_id",CU.id).gte("date",from).lte("date",to).order("date",{ascending:false});
+  const el=document.getElementById("myHistoryResults");
+  if(error||!data||!data.length){el.innerHTML='<div class="no-data">📭 No updates found.</div>';return;}
+  const col=DC[CU.dept]||"#6b7280";
+  const SC={"Done":"#16a34a","In Progress":"#f59e0b","Not Started":"#6b7280"};
+  el.innerHTML=data.map(u=>{
+    const sc=SC[u.status]||"#6b7280";
+    let tasks=[];try{tasks=JSON.parse(u.tasks||"[]");}catch{}tasks=tasks.filter(t=>t);
+    return `<div class="history-card" style="border-left:3px solid ${col}">
+      <div class="history-card-header">
+        <div style="font-weight:600;font-size:15px">📅 ${fmtDate(u.date)}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${u.submitted_at?`<span style="color:#4b5563;font-size:11px">🕐 ${u.submitted_at}</span>`:""}
+          <span class="status-badge" style="background:${sc}22;color:${sc};border:1px solid ${sc}44">${u.status}</span>
+        </div>
+      </div>
+      ${u.kya_kiya?`<div class="update-block"><div class="update-lbl" style="color:#16a34a">✅ What was done</div><div class="update-txt">${escHtml(u.kya_kiya)}</div></div>`:""}
+      ${tasks.length?`<div class="update-block"><div class="update-lbl" style="color:#9ca3af">📋 Tasks</div>${tasks.map(t=>`<div class="task-line" style="border-left:2px solid ${col}44">• ${escHtml(t)}</div>`).join("")}</div>`:""}
+      ${u.pending?`<div class="update-block"><div class="update-lbl" style="color:#f59e0b">⏳ Pending</div><div class="update-txt">${escHtml(u.pending)}</div></div>`:""}
+    </div>`;
+  }).join("");
 }
 
-function generateCalendarForClient(clientId){
-  DB.calendar = DB.calendar.filter(c=>c.clientId!==clientId);
-  const client = DB.clients.find(c=>c.id===clientId);
-  if(!client) return;
-  const start = new Date(client.start);
-  for(let m=0; m<client.months; m++){
-    const monthStart = new Date(start); monthStart.setDate(monthStart.getDate()+m*30);
-    if(client.posts>0){
-      const gap = 30/client.posts;
-      for(let i=0;i<client.posts;i++){
-        const d = new Date(monthStart); d.setDate(d.getDate()+Math.round(i*gap));
-        DB.calendar.push({id:'ev_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), clientId, date:d.toISOString().slice(0,10), type:'post', time:bestTimeFor(d,'post'), status:'pending'});
-      }
-    }
-    if(client.reels>0){
-      const gap = 30/client.reels;
-      for(let i=0;i<client.reels;i++){
-        const d = new Date(monthStart); d.setDate(d.getDate()+Math.round(i*gap)+1);
-        DB.calendar.push({id:'ev_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), clientId, date:d.toISOString().slice(0,10), type:'reel', time:bestTimeFor(d,'reel'), status:'pending'});
-      }
-    }
-  }
-  DB.calendar.sort((a,b)=> a.date.localeCompare(b.date));
+// ═══ ADMIN PANEL — PASSWORD MANAGEMENT ═══
+async function loadAdminPanel(){
+  const {data}=await sb.from("user_passwords").select("*");
+  const pm={};if(data)data.forEach(r=>pm[r.user_id]=r.password);
+  const members=USERS.filter(u=>!u.locked);
+  document.getElementById("mainContent").innerHTML=`
+  <div class="section-title">🔐 Manage Employee Passwords</div>
+  <div class="alert-banner" style="background:#0f1c14;border-color:#16a34a44;color:#4ade80">
+    🔒 Sirf Deep Sir ye passwords set/change kar sakte hain. Employees ko unka username + password batao privately.
+  </div>
+  <div class="grid2">${members.map(u=>{
+    const col=DC[u.dept]||"#6b7280";
+    const hasCustom=!!pm[u.id];
+    return `<div class="card" style="border:1px solid ${col}33;padding:16px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div class="avatar" style="width:36px;height:36px;background:${col}22;border:2px solid ${col};color:${col};font-size:13px">${ini(u.name)}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:14px">${u.name}</div><div style="color:${col};font-size:11px">${u.role} • username: <b>${u.id}</b></div></div>
+        <span class="status-badge" style="background:${hasCustom?'#16a34a22':'#f59e0b22'};color:${hasCustom?'#16a34a':'#f59e0b'};border:1px solid ${hasCustom?'#16a34a44':'#f59e0b44'}">${hasCustom?'✓ Set':'⚠️ Default'}</span>
+      </div>
+      <input class="task-input" id="pw_${u.id}" type="text" placeholder="Set new password" />
+      <button class="btn-save" style="padding:8px 16px;font-size:12px" onclick="setPassword('${u.id}')">💾 Set Password</button>
+      <span class="saved-tag" id="pwtag_${u.id}" style="margin-left:8px">✓ Saved!</span>
+    </div>`;
+  }).join("")}</div>`;
 }
 
-function regenerateCalendar(){
-  const clientId = document.getElementById('calClientSelect').value;
-  if(!clientId) return;
-  if(!confirm('This will regenerate the calendar for this client and reset previous progress. Continue?')) return;
-  generateCalendarForClient(clientId);
-  save();
+async function setPassword(userId){
+  const val=document.getElementById(`pw_${userId}`).value.trim();
+  if(!val){alert("Password cannot be empty!");return;}
+  const {error}=await sb.from("user_passwords").upsert({user_id:userId,password:val},{onConflict:"user_id"});
+  const tag=document.getElementById(`pwtag_${userId}`);
+  tag.style.color=error?"#f87171":"#16a34a";
+  tag.textContent=error?"❌ Error! Table missing?":"✓ Password set!";
+  tag.style.display="inline";
+  setTimeout(()=>tag.style.display="none",3000);
+  if(!error)loadAdminPanel();
 }
 
-async function deleteClient(id){
-  if(!confirm('Delete this client and their entire calendar?')) return;
-  const { error } = await supa.from('clients').delete().eq('id', id);
-  if(error){ alert('Failed to delete client: ' + error.message); return; }
-  DB.calendar = DB.calendar.filter(c=>c.clientId!==id);
-  await loadClients();
-  save();
-}
+// ═══ EXPENSES ═══
+async function loadExpenses(){
+  const now=new Date();
+  const monthStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  
+  const {data:expData}=await sb.from("expenses").select("*").order("date",{ascending:false});
+  const {data:advData}=await sb.from("advances").select("*").order("date",{ascending:false});
+  
+  const allExp=expData||[];
+  const allAdv=advData||[];
+  
+  // Get unique months
+  const months=[...new Set(allExp.map(e=>e.date?.slice(0,7)))].sort().reverse();
+  const selMonth=months[0]||monthStr;
+  
+  const monthExp=allExp.filter(e=>e.date?.startsWith(selMonth));
+  const monthAdv=allAdv.filter(a=>a.date?.startsWith(selMonth));
+  
+  const totalExp=monthExp.reduce((s,e)=>s+(e.amount||0),0);
+  const totalAdv=monthAdv.reduce((s,a)=>s+(a.amount||0),0);
+  const balance=totalAdv-totalExp;
+  
+  const isPiyush=CU.id==="piyush";
+  const isAdmin=CU.isAdmin;
+  
+  document.getElementById("mainContent").innerHTML=`
+  <div class="section-title">💰 Expense Tracker — Lavista</div>
+  
+  <!-- Month Filter -->
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+    <label class="form-label" style="margin:0">Month:</label>
+    <select class="month-select" id="monthSel" onchange="filterExpenses(this.value)">
+      ${months.map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${m}</option>`).join("")}
+      <option value="${monthStr}" ${!months.includes(monthStr)?"selected":""}>Current Month</option>
+    </select>
+  </div>
 
-function toggleStatus(evId){
-  const ev = DB.calendar.find(e=>e.id===evId);
-  ev.status = ev.status==='done' ? 'pending' : 'done';
-  save();
-}
+  <!-- Summary -->
+  <div class="summary-grid">
+    <div class="summary-box" style="border:1px solid #f9731644">
+      <div class="summary-val" style="color:#f97316">₹${totalExp.toLocaleString("en-IN")}</div>
+      <div class="summary-lbl">Total Expense</div>
+    </div>
+    <div class="summary-box" style="border:1px solid #16a34a44">
+      <div class="summary-val" style="color:#4ade80">₹${totalAdv.toLocaleString("en-IN")}</div>
+      <div class="summary-lbl">Total Advance (Deep Sir)</div>
+    </div>
+    <div class="summary-box" style="border:1px solid ${balance>=0?"#3b82f6":"#ef4444"}44">
+      <div class="summary-val" style="color:${balance>=0?"#60a5fa":"#f87171"}">${balance>=0?"₹"+balance.toLocaleString("en-IN"):"−₹"+Math.abs(balance).toLocaleString("en-IN")}</div>
+      <div class="summary-lbl">${balance>=0?"Balance Remaining":"Balance Due"}</div>
+    </div>
+  </div>
 
-function packageStatus(client){
-  const start = new Date(client.start);
-  const end = new Date(start); end.setDate(end.getDate()+client.months*30);
-  const now = new Date();
-  const daysLeft = Math.round((end-now)/(1000*60*60*24));
-  if(daysLeft<0) return {label:'Expired', cls:'pill-expired'};
-  if(daysLeft<=15) return {label:daysLeft+'d left', cls:'pill-ending'};
-  return {label:'Active', cls:'pill-active'};
-}
+  <!-- Add Expense Form (Piyush only) -->
+  ${isPiyush||isAdmin?`
+  <div class="exp-form">
+    <div style="font-size:14px;font-weight:700;margin-bottom:14px;color:#e5e7eb">➕ Add New Expense</div>
+    <div class="exp-grid">
+      <div>
+        <label class="form-label">Amount (₹)</label>
+        <input class="exp-input" id="expAmt" type="number" placeholder="e.g. 500" />
+      </div>
+      <div>
+        <label class="form-label">Category</label>
+        <input class="exp-input" id="expCat" placeholder="e.g. Travel, Food, Office" list="catList" />
+        <datalist id="catList">
+          <option value="Office Supplies">
+          <option value="Travel">
+          <option value="Petrol">
+          <option value="Food & Tea">
+          <option value="Marketing">
+          <option value="Software/Tools">
+          <option value="Mobile Recharge">
+          <option value="Subscription">
+          <option value="Printing">
+          <option value="Electricity">
+          <option value="Internet">
+          <option value="Misc">
+        </datalist>
+      </div>
+      <div>
+        <label class="form-label">Date</label>
+        <input class="exp-input" id="expDate" type="date" value="${TKEY}" />
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="form-label">Description</label>
+      <input class="exp-input" id="expDesc" placeholder="What was the expense — describe in detail" />
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn-exp" onclick="addExpense()">💾 Add Expense</button>
+      <span id="expTag" style="display:none;color:#4ade80;font-size:13px">✓ Saved!</span>
+    </div>
+  </div>`:""}
 
-async function renderAll(){
-  await loadClients();
-  renderStats();
-  renderClients();
-  renderClientSelect();
-  renderCalendar();
-  await renderIntegrations();
-  populateClientDropdown();
-  renderContentQueue();
-}
+  <!-- Add Advance Form (Admin only) -->
+  ${isAdmin?`
+  <div class="adv-form">
+    <div class="adv-form-title">💵 Advance Given (Deep Sir → Piyush)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+      <div>
+        <label class="form-label">Amount (₹)</label>
+        <input class="exp-input" id="advAmt" type="number" placeholder="e.g. 5000" />
+      </div>
+      <div>
+        <label class="form-label">Date</label>
+        <input class="exp-input" id="advDate" type="date" value="${TKEY}" />
+      </div>
+      <div>
+        <label class="form-label">Note</label>
+        <input class="exp-input" id="advNote" placeholder="e.g. Monthly advance" />
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn-exp" onclick="addAdvance()">💾 Advance Add Karo</button>
+      <span id="advTag" style="display:none;color:#4ade80;font-size:13px">✓ Saved!</span>
+    </div>
+  </div>`:""}
 
+  <!-- Expenses List -->
+  <div style="font-size:14px;font-weight:700;margin-bottom:12px">📋 ${selMonth} — Expense List</div>
+  ${monthExp.length?monthExp.map(e=>`
+  <div class="exp-card">
+    <div class="exp-amount">₹${(e.amount||0).toLocaleString("en-IN")}</div>
+    <span class="exp-cat">${escHtml(e.category||"Misc")}</span>
+    <div class="exp-desc">${escHtml(e.description||"")}</div>
+    <div class="exp-date">📅 ${fmtDate(e.date)} ${e.added_by?`• ${e.added_by}`:""}</div>
+    ${(isAdmin||e.employee_id===CU.id)?`<button class="exp-del" onclick="deleteExpense(${e.id})">🗑️</button>`:""}
+  </div>`).join(""):`<div class="no-data">📭 Is month me no expenses added.</div>`}
 
-function renderStats(){
-  const totalClients = DB.clients.length;
-  const totalEvents = DB.calendar.length;
-  const done = DB.calendar.filter(e=>e.status==='done').length;
-  const pending = totalEvents-done;
-  const grid = document.getElementById('statGrid');
-  grid.innerHTML = `
-    <div class="stat"><div class="num">${totalClients}</div><div class="lbl">Total Clients</div></div>
-    <div class="stat"><div class="num">${totalEvents}</div><div class="lbl">Scheduled Items</div></div>
-    <div class="stat"><div class="num">${done}</div><div class="lbl">Uploaded</div></div>
-    <div class="stat"><div class="num">${pending}</div><div class="lbl">Pending</div></div>
+  <!-- Advances List -->
+  ${allAdv.length?`<div style="font-size:14px;font-weight:700;margin:20px 0 12px">💵 Advance History</div>
+  ${monthAdv.map(a=>`
+  <div class="exp-card" style="border:1px solid #16a34a33">
+    <div class="exp-amount advance">₹${(a.amount||0).toLocaleString("en-IN")}</div>
+    <span class="exp-cat" style="background:#0f1c14;color:#4ade80">Advance</span>
+    <div class="exp-desc">${escHtml(a.note||"Advance given")}</div>
+    <div class="exp-date">📅 ${fmtDate(a.date)}</div>
+    ${isAdmin?`<button class="exp-del" onclick="deleteAdvance(${a.id})">🗑️</button>`:""}
+  </div>`).join("")}`:""}
   `;
 }
 
-function renderClients(){
-  document.getElementById('clientCount').textContent = DB.clients.length;
-  const wrap = document.getElementById('clientTableWrap');
-  if(DB.clients.length===0){
-    wrap.innerHTML = `<div class="empty"><b>No clients yet</b>Add your first client using the form above — the calendar will be generated automatically.</div>`;
+async function markLogout(){
+  const now = new Date();
+  const istOff = 5.5 * 60 * 60 * 1000;
+  const istNow = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + istOff);
+  const logoutTime = `${String(istNow.getHours()).padStart(2,"0")}:${String(istNow.getMinutes()).padStart(2,"0")}`;
+  
+  const {error} = await sb.from("attendance").update({logout_time: logoutTime}).eq("employee_id", CU.id).eq("date", TKEY);
+  
+  if(!error){
+    alert(`✅ Logout time marked: ${logoutTime} IST`);
+    loadAttendance();
+  } else {
+    alert("❌ Error! Try again.");
+  }
+}
+
+async function filterExpenses(month){
+  // Re-render with selected month
+  const now=new Date();
+  const {data:expData}=await sb.from("expenses").select("*").order("date",{ascending:false});
+  const {data:advData}=await sb.from("advances").select("*").order("date",{ascending:false});
+  const allExp=expData||[];
+  const allAdv=advData||[];
+  const monthExp=allExp.filter(e=>e.date?.startsWith(month));
+  const monthAdv=allAdv.filter(a=>a.date?.startsWith(month));
+  const totalExp=monthExp.reduce((s,e)=>s+(e.amount||0),0);
+  const totalAdv=monthAdv.reduce((s,a)=>s+(a.amount||0),0);
+  const balance=totalAdv-totalExp;
+  // Update summary
+  document.querySelector(".summary-grid").innerHTML=`
+    <div class="summary-box" style="border:1px solid #f9731644"><div class="summary-val" style="color:#f97316">₹${totalExp.toLocaleString("en-IN")}</div><div class="summary-lbl">Total Expense</div></div>
+    <div class="summary-box" style="border:1px solid #16a34a44"><div class="summary-val" style="color:#4ade80">₹${totalAdv.toLocaleString("en-IN")}</div><div class="summary-lbl">Total Advance</div></div>
+    <div class="summary-box" style="border:1px solid ${balance>=0?"#3b82f6":"#ef4444"}44"><div class="summary-val" style="color:${balance>=0?"#60a5fa":"#f87171"}">${balance>=0?"₹"+balance.toLocaleString("en-IN"):"−₹"+Math.abs(balance).toLocaleString("en-IN")}</div><div class="summary-lbl">${balance>=0?"Balance":"Balance Due"}</div></div>`;
+}
+
+async function addExpense(){
+  const amt=parseFloat(document.getElementById("expAmt").value);
+  const cat=document.getElementById("expCat").value.trim();
+  const desc=document.getElementById("expDesc").value.trim();
+  const date=document.getElementById("expDate").value;
+  if(!amt||!desc){alert("Amount and description are required!");return;}
+  const {error}=await sb.from("expenses").insert({
+    amount:amt,category:cat||"Misc",description:desc,date:date,
+    added_by:CU.name,employee_id:CU.id
+  });
+  const tag=document.getElementById("expTag");
+  tag.style.display="inline";
+  tag.textContent=error?"❌ Error!":"✓ Saved!";
+  tag.style.color=error?"#f87171":"#4ade80";
+  if(!error){
+    document.getElementById("expAmt").value="";
+    document.getElementById("expCat").value="";
+    document.getElementById("expDesc").value="";
+    setTimeout(()=>loadExpenses(),800);
+  }
+}
+
+async function addAdvance(){
+  const amt=parseFloat(document.getElementById("advAmt").value);
+  const date=document.getElementById("advDate").value;
+  const note=document.getElementById("advNote").value.trim();
+  if(!amt){alert("Amount is required!");return;}
+  const {error}=await sb.from("advances").insert({amount:amt,date:date,note:note||"Advance given"});
+  const tag=document.getElementById("advTag");
+  tag.style.display="inline";
+  tag.textContent=error?"❌ Error!":"✓ Saved!";
+  tag.style.color=error?"#f87171":"#4ade80";
+  if(!error){
+    document.getElementById("advAmt").value="";
+    document.getElementById("advNote").value="";
+    setTimeout(()=>loadExpenses(),800);
+  }
+}
+
+async function deleteExpense(id){
+  if(!confirm("Do you want to delete this expense?"))return;
+  await sb.from("expenses").delete().eq("id",id);
+  loadExpenses();
+}
+
+async function deleteAdvance(id){
+  if(!confirm("Do you want to delete this advance?"))return;
+  await sb.from("advances").delete().eq("id",id);
+  loadExpenses();
+}
+
+// ═══ HR EXPENSES (separate section — only Kinjal + Deep Sir can see) ═══
+async function loadHrExpenses(forceMonth){
+  const now=new Date();
+  const monthStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+  const {data:expData}=await sb.from("hr_expenses").select("*").order("date",{ascending:false});
+  const allExp=expData||[];
+
+  const months=[...new Set(allExp.map(e=>e.date?.slice(0,7)))].sort().reverse();
+  const selMonth=forceMonth||months[0]||monthStr;
+  const monthExp=allExp.filter(e=>e.date?.startsWith(selMonth));
+  const totalExp=monthExp.reduce((s,e)=>s+(e.amount||0),0);
+  const isAdmin=CU.isAdmin;
+
+  document.getElementById("mainContent").innerHTML=`
+  <div class="section-title">🧾 HR Expenses — Lavista</div>
+  <div style="font-size:12px;color:#6b7280;margin-bottom:16px">This section is visible only to HR and Deep Sir.</div>
+
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+    <label class="form-label" style="margin:0">Month:</label>
+    <select class="month-select" id="hrMonthSel" onchange="loadHrExpenses(this.value)">
+      ${months.map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${m}</option>`).join("")}
+      <option value="${monthStr}" ${!months.includes(monthStr)?"selected":""}>Current Month</option>
+    </select>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-box" style="border:1px solid #f9731644">
+      <div class="summary-val" style="color:#f97316">₹${totalExp.toLocaleString("en-IN")}</div>
+      <div class="summary-lbl">Total HR Expense</div>
+    </div>
+  </div>
+
+  <div class="exp-form">
+    <div style="font-size:14px;font-weight:700;margin-bottom:14px;color:#e5e7eb">➕ Add New Expense</div>
+    <div class="exp-grid">
+      <div>
+        <label class="form-label">Amount (₹)</label>
+        <input class="exp-input" id="hrExpAmt" type="number" placeholder="e.g. 500" />
+      </div>
+      <div>
+        <label class="form-label">Category</label>
+        <input class="exp-input" id="hrExpCat" placeholder="e.g. Stationery, Snacks, Salary Advance" list="hrCatList" />
+        <datalist id="hrCatList">
+          <option value="Office Supplies">
+          <option value="Stationery">
+          <option value="Snacks & Tea">
+          <option value="Cleaning">
+          <option value="Salary Advance">
+          <option value="Recruitment">
+          <option value="Petrol">
+          <option value="Courier">
+          <option value="Misc">
+        </datalist>
+      </div>
+      <div>
+        <label class="form-label">Date</label>
+        <input class="exp-input" id="hrExpDate" type="date" value="${TKEY}" />
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="form-label">Description</label>
+      <input class="exp-input" id="hrExpDesc" placeholder="What was the expense — describe in detail" />
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn-exp" onclick="addHrExpense()">💾 Add Expense</button>
+      <span id="hrExpTag" style="display:none;color:#4ade80;font-size:13px">✓ Saved!</span>
+    </div>
+  </div>
+
+  <div style="font-size:14px;font-weight:700;margin-bottom:12px">📋 ${selMonth} — Expense List</div>
+  ${monthExp.length?monthExp.map(e=>`
+  <div class="exp-card">
+    <div class="exp-amount">₹${(e.amount||0).toLocaleString("en-IN")}</div>
+    <span class="exp-cat">${escHtml(e.category||"Misc")}</span>
+    <div class="exp-desc">${escHtml(e.description||"")}</div>
+    <div class="exp-date">📅 ${fmtDate(e.date)} ${e.added_by?`• ${e.added_by}`:""}</div>
+    ${(isAdmin||e.employee_id===CU.id)?`<button class="exp-del" onclick="deleteHrExpense(${e.id})">🗑️</button>`:""}
+  </div>`).join(""):`<div class="no-data">📭 Is month me no HR expenses added.</div>`}
+  `;
+}
+
+async function addHrExpense(){
+  const amt=parseFloat(document.getElementById("hrExpAmt").value);
+  const cat=document.getElementById("hrExpCat").value.trim();
+  const desc=document.getElementById("hrExpDesc").value.trim();
+  const date=document.getElementById("hrExpDate").value;
+  if(!amt||!desc){alert("Amount and description are required!");return;}
+  const {error}=await sb.from("hr_expenses").insert({
+    amount:amt,category:cat||"Misc",description:desc,date:date,
+    added_by:CU.name,employee_id:CU.id
+  });
+  const tag=document.getElementById("hrExpTag");
+  tag.style.display="inline";
+  tag.textContent=error?"❌ Error!":"✓ Saved!";
+  tag.style.color=error?"#f87171":"#4ade80";
+  if(!error){
+    document.getElementById("hrExpAmt").value="";
+    document.getElementById("hrExpCat").value="";
+    document.getElementById("hrExpDesc").value="";
+    setTimeout(()=>loadHrExpenses(date.slice(0,7)),800);
+  }
+}
+
+async function deleteHrExpense(id){
+  if(!confirm("Do you want to delete this expense?"))return;
+  await sb.from("hr_expenses").delete().eq("id",id);
+  loadHrExpenses();
+}
+
+// ═══ ATTENDANCE ═══
+const OFFICE_LAT = 23.0522;
+const OFFICE_LNG = 72.5339;
+const OFFICE_RADIUS = 300; // meters
+const PRESENT_CUTOFF = "10:30";
+const LATE_CUTOFF = "12:00";
+
+function getDistanceMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLng = (lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+    Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*
+    Math.sin(dLng/2)*Math.sin(dLng/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function getAttStatus(timeStr) {
+  if (!timeStr) return null;
+  const [h, m] = timeStr.split(":").map(Number);
+  const mins = h * 60 + m;
+  const presentMins = 10*60+30;
+  const lateMins = 12*60;
+  if (mins <= presentMins) return "present";
+  if (mins < lateMins) return "late";
+  return "halfday";
+}
+
+function attBadge(status) {
+  const map = {
+    present: {bg:"#16a34a22",color:"#4ade80",label:"✅ Present"},
+    late: {bg:"#f59e0b22",color:"#fbbf24",label:"⚠️ Late"},
+    halfday: {bg:"#f97316",color:"#fff",label:"🟡 Half Day"},
+    absent: {bg:"#ef444422",color:"#f87171",label:"❌ Absent"},
+    weekoff: {bg:"#1a1a2e",color:"#6b7280",label:"🔵 Week Off"},
+    leave: {bg:"#7c3aed22",color:"#a78bfa",label:"🟣 Leave"},
+  };
+  const s = map[status] || map.absent;
+  return `<span class="att-badge" style="background:${s.bg};color:${s.color}">${s.label}</span>`;
+}
+
+async function loadAttendance() {
+  const isSunday = new Date().getDay() === 0;
+  const now = new Date();
+  // Force IST
+  const _istOff = 5.5 * 60 * 60 * 1000;
+  const _istNow = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + _istOff);
+  // Force IST (India Standard Time UTC+5:30)
+  const istOffset = 5.5 * 60 * 60 * 1000;
+  const istNow = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + istOffset);
+  const timeStr = `${String(istNow.getHours()).padStart(2,"0")}:${String(istNow.getMinutes()).padStart(2,"0")}`;
+
+  // Check if already marked today
+  const {data: todayAttArr} = await sb.from("attendance")
+    .select("*").eq("employee_id", CU.id).eq("date", TKEY).limit(1);
+  const todayAtt = todayAttArr&&todayAttArr.length?todayAttArr[0]:null;
+
+  // IMPORTANT: Agar aaj already mark ho gayi hai to KUCH NAHI KARO
+  // Show status only — do not mark again
+  let statusHtml = "";
+  let actionHtml = "";
+
+  if (isSunday && !todayAtt) {
+    statusHtml = `<div class="att-status-icon">🔵</div>
+    <div class="att-status-text">Week Off</div>
+    <div class="att-status-sub">Aaj Sunday hai — enjoy your day! 😊</div>`;
+  } else if (todayAtt) {
+    const s = todayAtt.status;
+    const icons = {present:"✅",late:"⚠️",halfday:"🟡",absent:"❌",leave:"🟣",weekoff:"🔵"};
+    const msgs = {
+      present:"Aaj aap Present hain! ✅",
+      late:"Aaj aap Late aaye hain ⚠️",
+      halfday:"Aaj Half Day marked hai 🟡",
+      absent:"Aaj Absent marked hai ❌",
+      leave:"Aaj Leave hai 🟣",
+      weekoff:"Aaj Week Off hai 🔵"
+    };
+    statusHtml = `<div class="att-status-icon">${icons[s]||"📋"}</div>
+    <div class="att-status-text">${attBadge(s)}</div>
+    <div class="att-status-sub">
+      ${msgs[s]||""}<br>
+      🕐 Login: ${todayAtt.login_time||"—"} 
+      ${todayAtt.logout_time?`• Logout: ${todayAtt.logout_time}`:"• Abhi office me ho"}
+    </div>`;
+    const alreadyLoggedOut = todayAtt.logout_time && todayAtt.logout_time !== "—";
+    actionHtml = `<div style="background:#0f1c14;border:1px solid #16a34a44;border-radius:10px;padding:12px 16px;color:#4ade80;font-size:13px;margin-top:12px;text-align:center">
+      ✅ Aaj ki attendance mark ho gayi hai.
+    </div>
+    ${!alreadyLoggedOut ? `
+    <div style="margin-top:16px;text-align:center">
+      <button onclick="markLogout()" style="background:linear-gradient(135deg,#dc2626,#b91c1c);border:none;border-radius:12px;padding:14px 32px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;width:100%;max-width:280px">
+        🚪 Office Se Ja Raha/Rahi Hun
+      </button>
+      <div style="color:#6b7280;font-size:12px;margin-top:8px">Click before leaving the office</div>
+    </div>` : `
+    <div style="margin-top:12px;text-align:center;color:#6b7280;font-size:13px">
+      🚪 Logout time: <b style="color:#fff">${todayAtt.logout_time}</b>
+    </div>`}`;
+  } else {
+    const displayTime = `${String(_istNow.getHours()).padStart(2,"0")}:${String(_istNow.getMinutes()).padStart(2,"0")}`;
+    const cutoffPassed = displayTime > LATE_CUTOFF;
+    statusHtml = `<div class="att-status-icon">🕐</div>
+    <div class="att-status-text" style="color:#f59e0b">Attendance Pending</div>
+    <div class="att-status-sub">${TSTR} • Abhi: ${displayTime} IST</div>`;
+    actionHtml = `
+    <div class="location-err" id="locErr">❌ You are too far from the office! Come to the office to mark attendance. (Must be within 100-150m radius)</div>
+    <button class="btn-mark-present" id="markBtn" onclick="markAttendance()">
+      📍 Office Se Attendance Mark Karo
+    </button>
+    <div style="color:#6b7280;font-size:12px;margin-top:10px">
+      ⚠️ Location will be verified — can only be marked from inside the office
+    </div>`;
+  }
+
+  // My monthly summary
+  const monthStart = TKEY.slice(0,7) + "-01";
+  const {data: monthData} = await sb.from("attendance").select("*")
+    .eq("employee_id", CU.id).gte("date", monthStart).lte("date", TKEY);
+
+  const monthAtt = monthData || [];
+  const presentCount = monthAtt.filter(a=>a.status==="present").length;
+  const lateCount = monthAtt.filter(a=>a.status==="late").length;
+  const halfCount = monthAtt.filter(a=>a.status==="halfday").length;
+  const absentCount = monthAtt.filter(a=>a.status==="absent").length;
+
+  // Employee can only view their own attendance - no edit
+  document.getElementById("mainContent").innerHTML = `
+  <div class="section-title">🕐 Attendance — ${CU.name}</div>
+  <div class="att-card">
+    ${statusHtml}
+    ${actionHtml}
+  </div>
+  <div class="att-info-grid">
+    <div class="att-info-box" style="border:1px solid #16a34a44"><div class="att-info-val" style="color:#4ade80">${presentCount}</div><div class="att-info-lbl">Present</div></div>
+    <div class="att-info-box" style="border:1px solid #f59e0b44"><div class="att-info-val" style="color:#fbbf24">${lateCount}</div><div class="att-info-lbl">Late</div></div>
+    <div class="att-info-box" style="border:1px solid #f9731644"><div class="att-info-val" style="color:#fb923c">${halfCount}</div><div class="att-info-lbl">Half Day</div></div>
+  </div>
+  <div style="font-size:13px;color:#6b7280;text-align:center;margin-bottom:8px">
+    📅 Is mahine: ${presentCount} Present • ${lateCount} Late • ${halfCount} Half Day • ${absentCount} Absent
+  </div>`;
+}
+
+async function markAttendance() {
+  const btn = document.getElementById("markBtn");
+  const errEl = document.getElementById("locErr");
+  btn.disabled = true;
+  btn.textContent = "📡 Location check ho rahi hai...";
+  errEl.classList.remove("show");
+
+  if (!navigator.geolocation) {
+    btn.textContent = "❌ GPS not supported";
     return;
   }
-  let rows = DB.clients.map(c=>{
-    const st = packageStatus(c);
-    return `<tr>
-      <td><b>${c.name}</b></td>
-      <td>${c.wa||'—'}</td>
-      <td>${c.start}</td>
-      <td>${c.months} mo</td>
-      <td>${c.posts}/mo post · ${c.reels}/mo reel</td>
-      <td><span class="pill ${st.cls}">${st.label}</span></td>
-      <td><button class="btn btn-sm btn-outline" onclick="viewClientCalendar('${c.id}')">Calendar</button>
-          <button class="close-x" onclick="deleteClient('${c.id}')">✕</button></td>
-    </tr>`;
-  }).join('');
-  wrap.innerHTML = `<table><thead><tr><th>Client</th><th>WhatsApp</th><th>Start</th><th>Duration</th><th>Package</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const dist = getDistanceMeters(pos.coords.latitude, pos.coords.longitude, OFFICE_LAT, OFFICE_LNG);
+    
+    if (dist > OFFICE_RADIUS) {
+      errEl.classList.add("show");
+      errEl.textContent = `❌ You are ${Math.round(dist)}m away from the office! Come to the office to mark attendance. (Must be within ${OFFICE_RADIUS}m radius)`;
+      btn.disabled = false;
+      btn.textContent = "📍 Office Se Attendance Mark Karo";
+      return;
+    }
+
+    const now = new Date();
+    // Force IST (India Standard Time UTC+5:30)
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const istNow = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + istOffset);
+    const timeStr = `${String(istNow.getHours()).padStart(2,"0")}:${String(istNow.getMinutes()).padStart(2,"0")}`;
+    const status = getAttStatus(timeStr);
+
+    const {error} = await sb.from("attendance").upsert({
+      employee_id: CU.id,
+      employee_name: CU.name,
+      role: CU.role,
+      dept: CU.dept,
+      date: TKEY,
+      login_time: timeStr,
+      status: status,
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude
+    }, {onConflict: "employee_id,date"});
+
+    if (error) {
+      btn.textContent = "❌ Error! Try again.";
+      btn.disabled = false;
+    } else {
+      loadAttendance();
+    }
+  }, err => {
+    errEl.classList.add("show");
+    errEl.textContent = "❌ Location access denied. Enable GPS in settings.";
+    btn.disabled = false;
+    btn.textContent = "📍 Office Se Attendance Mark Karo";
+  }, {enableHighAccuracy: true, timeout: 10000});
 }
 
-function viewClientCalendar(id){
-  switchTab('calendar');
-  document.getElementById('calClientSelect').value = id;
-  renderCalendar();
+// ═══ ATTENDANCE REPORT (ADMIN) ═══
+async function loadAttReport() {
+  const monthStart = TKEY.slice(0,7) + "-01";
+  const {data} = await sb.from("attendance").select("*")
+    .gte("date", monthStart).lte("date", TKEY).order("date", {ascending:false});
+
+  const allAtt = data || [];
+  const members = USERS.filter(u => !u.isAdmin);
+
+  // Auto-mark absent for past days where no entry
+  const today = new Date();
+  const presentCounts = {};
+  const lateCounts = {};
+  const absentCounts = {};
+  const halfCounts = {};
+
+  members.forEach(u => {
+    presentCounts[u.id] = allAtt.filter(a=>a.employee_id===u.id&&a.status==="present").length;
+    lateCounts[u.id] = allAtt.filter(a=>a.employee_id===u.id&&a.status==="late").length;
+    halfCounts[u.id] = allAtt.filter(a=>a.employee_id===u.id&&a.status==="halfday").length;
+    absentCounts[u.id] = allAtt.filter(a=>a.employee_id===u.id&&a.status==="absent").length;
+  });
+
+  const totalPresent = allAtt.filter(a=>a.status==="present").length;
+  const totalLate = allAtt.filter(a=>a.status==="late").length;
+  const totalAbsent = allAtt.filter(a=>a.status==="absent").length;
+
+  document.getElementById("mainContent").innerHTML = `
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div class="section-title" style="margin-bottom:0">📊 Attendance Report — ${TKEY.slice(0,7)}</div>
+    <div style="display:flex;gap:8px">
+      <button class="refresh-btn" onclick="autoMarkAbsent()">🔄 Auto-Mark Absent</button>
+      <button class="refresh-btn" onclick="loadAttReport()">🔄 Refresh</button>
+    </div>
+  </div>
+  <div class="att-info-grid" style="margin-bottom:20px">
+    <div class="att-info-box" style="border:1px solid #16a34a44"><div class="att-info-val" style="color:#4ade80">${totalPresent}</div><div class="att-info-lbl">Total Present</div></div>
+    <div class="att-info-box" style="border:1px solid #f59e0b44"><div class="att-info-val" style="color:#fbbf24">${totalLate}</div><div class="att-info-lbl">Total Late</div></div>
+    <div class="att-info-box" style="border:1px solid #ef444444"><div class="att-info-val" style="color:#f87171">${totalAbsent}</div><div class="att-info-lbl">Total Absent</div></div>
+  </div>
+  <div style="background:#111118;border:1px solid #1e1e2e;border-radius:14px;overflow:hidden">
+    <div style="padding:14px 16px;border-bottom:1px solid #1e1e2e;display:grid;grid-template-columns:1fr 1fr 80px 80px 80px 80px 160px;gap:8px;font-size:11px;color:#6b7280;text-transform:uppercase">
+      <span>Name</span><span>Role</span><span>Present</span><span>Late</span><span>Half</span><span>Absent</span><span>Today + Timing</span>
+    </div>
+    ${members.map(u => {
+      const col = DC[u.dept]||"#6b7280";
+      const todayAttItem = allAtt.find(a=>a.employee_id===u.id&&a.date===TKEY);
+      return `<div class="att-row">
+        <div style="display:flex;align-items:center;gap:8px;min-width:100px">
+          <div class="avatar" style="width:28px;height:28px;background:${col}22;border:1px solid ${col};color:${col};font-size:10px">${ini(u.name)}</div>
+          <span style="font-weight:600;font-size:13px">${u.name}</span>
+        </div>
+        <span style="font-size:11px;color:#6b7280">${u.role}</span>
+        <span style="color:#4ade80;font-weight:700;text-align:center">${presentCounts[u.id]||0}</span>
+        <span style="color:#fbbf24;font-weight:700;text-align:center">${lateCounts[u.id]||0}</span>
+        <span style="color:#fb923c;font-weight:700;text-align:center">${halfCounts[u.id]||0}</span>
+        <span style="color:#f87171;font-weight:700;text-align:center">${absentCounts[u.id]||0}</span>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div style="display:flex;gap:4px;align-items:center">
+            ${attBadge(todayAttItem?.status||"absent")}
+            <select onchange="adminOverride('${u.id}',this.value)" style="background:#1a1a2e;border:1px solid #2d2d44;border-radius:6px;padding:2px 6px;color:#fff;font-size:10px;cursor:pointer">
+              <option value="">Edit</option>
+              <option value="present">Present</option>
+              <option value="late">Late</option>
+              <option value="halfday">Half Day</option>
+              <option value="absent">Absent</option>
+              <option value="leave">Leave</option>
+              <option value="weekoff">Week Off</option>
+            </select>
+          </div>
+          <div style="font-size:10px;color:#6b7280">
+            🕐 In: ${todayAttItem?.login_time||"—"} 
+            ${todayAttItem?.logout_time?`• Out: <span style="color:${todayAttItem.logout_time<"19:00"?"#f87171":"#4ade80"}">${todayAttItem.logout_time}</span>`:`• <span style="color:#f59e0b">Not logged out</span>`}
+          </div>
+        </div>
+      </div>`;
+    }).join("")}
+  </div>`;
 }
 
-function renderClientSelect(){
-  const sel = document.getElementById('calClientSelect');
-  const prev = sel.value;
-  sel.innerHTML = DB.clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
-  if(DB.clients.some(c=>c.id===prev)) sel.value = prev;
+async function adminOverride(empId, status) {
+  if (!status) return;
+  const u = USERS.find(x=>x.id===empId);
+  await sb.from("attendance").upsert({
+    employee_id: empId,
+    employee_name: u?.name||empId,
+    role: u?.role||"",
+    dept: u?.dept||"",
+    date: TKEY,
+    status: status,
+    login_time: status==="absent"?"—":"admin override"
+  }, {onConflict:"employee_id,date"});
+  loadAttReport();
 }
 
-function renderCalendar(){
-  const wrap = document.getElementById('calendarWrap');
-  const clientId = document.getElementById('calClientSelect').value;
-  const filter = document.getElementById('calStatusFilter').value;
-  if(!clientId){
-    wrap.innerHTML = `<div class="empty"><b>No client selected</b>Add a client from the Clients tab first.</div>`;
+async function autoMarkAbsent() {
+  const members = USERS.filter(u=>!u.isAdmin);
+  const now = new Date();
+  if (now.getHours() < 12) {
+    alert("Auto-absent can only be run after 12 PM.");
     return;
   }
-  let items = DB.calendar.filter(e=>e.clientId===clientId);
-  if(filter!=='all') items = items.filter(e=>e.status===filter);
-  if(items.length===0){
-    wrap.innerHTML = `<div class="empty"><b>No results match this filter</b></div>`;
-    return;
+  const isSunday = now.getDay() === 0;
+  for (const u of members) {
+    const {data} = await sb.from("attendance").select("id").eq("employee_id",u.id).eq("date",TKEY).maybeSingle();
+    if (!data) {
+      await sb.from("attendance").insert({
+        employee_id:u.id, employee_name:u.name, role:u.role, dept:u.dept,
+        date:TKEY, status:isSunday?"weekoff":"absent", login_time:"—"
+      });
+    }
   }
-  const rows = items.map(e=>{
-    const d = new Date(e.date);
-    const dayName = d.toLocaleDateString('en-IN',{weekday:'short'});
-    return `<tr>
-      <td>${e.date} <span class="cal-day">(${dayName})</span></td>
-      <td><span class="pill ${e.type==='post'?'pill-post':'pill-reel'}">${e.type.toUpperCase()}</span></td>
-      <td>${e.time}</td>
-      <td><span class="pill ${e.status==='done'?'pill-done':'pill-pending'}">${e.status==='done'?'Uploaded':'Pending'}</span></td>
-      <td><button class="btn btn-sm ${e.status==='done'?'btn-outline':'btn-gold'}" onclick="toggleStatus('${e.id}')">${e.status==='done'?'Mark Pending':'Mark Uploaded'}</button></td>
-    </tr>`;
-  }).join('');
-  wrap.innerHTML = `<table><thead><tr><th>Date</th><th>Type</th><th>Best Time</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  loadAttReport();
+  alert("✅ Marked absent/week-off for everyone who did not come!");
 }
-
-checkSession();
-handleOAuthReturn();
-renderAll();
 </script>
 </body>
 </html>
