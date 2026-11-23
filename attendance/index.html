@@ -498,8 +498,8 @@
    -- alter table hr_punch_log add column if not exists photo_out text;
 
    ============================================================ */
-const SUPABASE_URL = "https://dfduzpsnzruzsdjipgww.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_LA6lqjm2yy7DzCDURwjUjg_dAW1-vki";
+const SUPABASE_URL = "https://vvkcxgnbiqqijkgdtssx.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_yy27Uz4rQMIjir90hkuk2Q_ndBIANzC";
 const ADMIN_PIN = "2468"; // change this — only Deep Sir should know this
 
 // Edit this list to match your team.
@@ -942,7 +942,7 @@ async function refreshStatus(){
     .maybeSingle();
 
   if(error){
-    msgBox.textContent = 'Connection error — check Supabase setup.';
+    msgBox.textContent = 'Connection error — check Supabase setup. [' + (error.code||'') + ' ' + (error.message||'unknown') + ']';
     msgBox.className = 'msg err';
     btnIn.disabled = true; btnOut.disabled = true;
     return;
