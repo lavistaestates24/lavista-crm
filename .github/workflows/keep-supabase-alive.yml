@@ -1,0 +1,19 @@
+name: Keep Supabase alive
+
+on:
+  schedule:
+    - cron: "30 4 */2 * *"   # every 2 days, ~10:00 AM IST
+  workflow_dispatch:          # lets you run it manually from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase database
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://vvkcxgnbiqqijkgdtssx.supabase.co/rest/v1/hr_punch_log?select=id&limit=1" \
+            -H "apikey: sb_publishable_yy27Uz4rQMIjir90hkuk2Q_ndBIANzC" \
+            -H "Authorization: Bearer sb_publishable_yy27Uz4rQMIjir90hkuk2Q_ndBIANzC")
+          echo "Supabase responded: $code"
+          test "$code" = "200"
