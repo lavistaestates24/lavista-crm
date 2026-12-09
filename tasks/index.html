@@ -58,6 +58,7 @@ label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{font-size:13px;padding:2px 8px;border-radius:6px;background:#0a2540;white-space:nowrap}
 .s-Pending{color:var(--soft)}.s-InProgress{color:var(--warn)}.s-Done{color:var(--ok)}.s-NotDone{color:var(--pink)}
+.chg{background:var(--pink);color:#fff;font-weight:600}
 .final{background:var(--ok);color:#0a2540;font-weight:700}
 .empty{font-size:14px;color:var(--soft);padding:8px 0}
 .appr{display:grid;gap:8px}
@@ -126,7 +127,9 @@ dialog::backdrop{background:rgba(3,14,26,.7)}
 </div></section>
 
 <section class="band" style="padding-top:0" id="apprBand"><div class="wrap">
-  <h2 style="font-size:24px;font-weight:600;margin:0 0 12px">Waiting for Sir's approval</h2>
+  <h2 style="font-size:24px;font-weight:600;margin:0 0 12px">Change requests waiting for Muskan</h2>
+  <div class="appr" id="apprM"></div>
+  <h2 style="font-size:24px;font-weight:600;margin:28px 0 12px">Waiting for Sir's approval</h2>
   <div class="appr" id="appr"></div>
 </div></section>
 </div>
@@ -149,29 +152,35 @@ const DEPTS=[
 const STATUSES=['Pending','In Progress','Done','Not Done'];
 const SIR_A=['Waiting','Approved','Changes needed'];
 const CLIENT_A=['Waiting','Approved','Changes needed','Not needed'];
+const MUSKAN_A=['Waiting','Approved','Rejected'];
+const OPEN=['Pending','In Progress','Not Done'];
 
-let me=null,people=[],tasks=[],waiting=[],filter='all',loading=true;
+let me=null,people=[],tasks=[],carried=[],waitSir=[],waitMuskan=[],filter='all',loading=true;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
 const nice=s=>new Date(s+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
 const stamp=()=>new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-/* login is kept only while the tab/browser is open (sessionStorage): refresh keeps you logged in, closing asks again */
+/* login is kept only while the tab/browser is open: refresh keeps you logged in, closing asks again */
 const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 let day=iso(new Date());
 
 const isSir=()=>me&&me.role==='sir';
-const canAssign=()=>me&&(me.role==='sir'||me.role==='manager');
-const myDepts=()=>canAssign()?DEPTS:DEPTS.filter(d=>d.k===me.dept);
+const isMuskan=()=>me&&me.role==='head';
+const canAssign=()=>me&&['sir','manager','head'].includes(me.role);
+const myDepts=()=>me.role==='member'?DEPTS.filter(d=>d.k===me.dept):DEPTS;
+const locked=t=>t.is_change&&t.muskan_approval!=='Approved';
 const finalDone=t=>t.status==='Done'&&t.sir_approval==='Approved'&&(t.client_approval==='Approved'||t.client_approval==='Not needed');
 const needsSir=t=>t.status==='Done'&&t.sir_approval!=='Approved';
+const needsMuskan=t=>t.is_change&&t.muskan_approval==='Waiting';
+const all=()=>[...tasks,...carried,...waitSir,...waitMuskan];
 function banner(msg){const b=$('banner');b.textContent=msg||'';b.style.display=msg?'block':'none'}
 
 /* ---------- login ---------- */
 async function loadPeople(){
   const {data,error}=await sb.rpc('task_people');
-  if(error){$('l-name').innerHTML='<option value="">Setup not done yet</option>';$('l-err').textContent='Database is not set up. Run setup.sql in Supabase first.';return}
+  if(error){$('l-name').innerHTML='<option value="">Setup not done yet</option>';$('l-err').textContent='Could not reach the database. Try again in a minute.';return}
   people=data||[];
   $('l-name').innerHTML='<option value="">Choose your name</option>'+people.map(p=>`<option>${esc(p.name)}</option>`).join('');
 }
@@ -194,8 +203,9 @@ async function autoLogin(){
 function showApp(){
   $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
   const dn=me.dept?DEPTS.find(d=>d.k===me.dept)?.name:'';
-  $('title2').textContent=canAssign()?'Lavista Team':dn;
-  $('meLine').textContent=`Logged in as ${me.name}`+(isSir()?' · Sir (approvals, date changes)':me.role==='manager'?' · Task manager':' · '+dn);
+  $('title2').textContent=me.role==='member'?dn:'Lavista Team';
+  const roleTxt={sir:'Sir · approvals, date changes',manager:'Task manager',head:'Creative head · approves all changes',member:dn}[me.role];
+  $('meLine').textContent=`Logged in as ${me.name} · ${roleTxt}`;
   $('add').style.display=canAssign()?'':'none';
   $('apprBand').style.display=me.role==='member'?'none':'';
   load();
@@ -205,15 +215,16 @@ function logout(){store.del('lv_task_me');me=null;$('appView').classList.add('hi
 /* ---------- data ---------- */
 async function load(){
   loading=true;render();
-  let q=sb.from('daily_tasks').select('*').gte('task_date',addDays(day,-3)).lte('task_date',addDays(day,3));
-  if(!canAssign())q=q.eq('dept',me.dept);
-  const {data,error}=await q.order('created_at');
-  if(error){banner('Could not load tasks: '+error.message);loading=false;render();return}
-  tasks=data||[];
-  if(canAssign()){
-    const w=await sb.from('daily_tasks').select('*').eq('status','Done').neq('sir_approval','Approved').order('task_date',{ascending:false}).limit(100);
-    waiting=w.data||[];
-  }
+  const scope=q=>me.role==='member'?q.eq('dept',me.dept):q;
+  const [a,b,c,d]=await Promise.all([
+    scope(sb.from('daily_tasks').select('*').gte('task_date',addDays(day,-3)).lte('task_date',addDays(day,3))).order('created_at'),
+    scope(sb.from('daily_tasks').select('*').lt('task_date',day).gte('task_date',addDays(day,-14)).in('status',OPEN)).order('task_date'),
+    me.role==='member'?{data:[]}:sb.from('daily_tasks').select('*').eq('status','Done').neq('sir_approval','Approved').order('task_date',{ascending:false}).limit(100),
+    me.role==='member'?{data:[]}:sb.from('daily_tasks').select('*').eq('is_change',true).eq('muskan_approval','Waiting').order('task_date',{ascending:false}).limit(100)
+  ]);
+  const err=[a,b,c,d].find(r=>r.error);
+  if(err){banner('Could not load tasks: '+err.error.message+(/is_change|muskan|done_by/.test(err.error.message)?' — run the update SQL in Supabase.':''));loading=false;render();return}
+  tasks=a.data||[];carried=(b.data||[]).filter(t=>day===iso(new Date()));waitSir=c.data||[];waitMuskan=d.data||[];
   banner('');loading=false;render();
 }
 async function saveTask(id,row){
@@ -234,28 +245,32 @@ function render(){
     return `<button class="day ${d===day?'on':''}" data-day="${d}"><div class="d">${esc(nice(d))}</div><div class="n">${done}/${list.length}</div><div class="meter"><i style="width:${pct}%"></i></div></button>`;
   }).join('');
   const todays=tasks.filter(t=>t.task_date===day);
-  const counts={all:todays.length,mine:todays.filter(t=>t.assignee===me.name).length,pending:todays.filter(t=>t.status==='Pending').length,progress:todays.filter(t=>t.status==='In Progress').length,done:todays.filter(t=>t.status==='Done').length,notdone:todays.filter(t=>t.status==='Not Done').length,approval:todays.filter(needsSir).length};
-  const chips=[['all','All'],['mine','My tasks'],['pending','Pending'],['progress','In progress'],['done','Done'],['notdone','Not done'],['approval','Needs approval']];
+  const counts={all:todays.length,pending:todays.filter(t=>t.status==='Pending').length,progress:todays.filter(t=>t.status==='In Progress').length,done:todays.filter(t=>t.status==='Done').length,notdone:todays.filter(t=>t.status==='Not Done').length,changes:todays.filter(t=>t.is_change).length,approval:todays.filter(needsSir).length};
+  const chips=[['all','All'],['pending','Pending'],['progress','In progress'],['done','Done'],['notdone','Not done'],['changes','Changes'],['approval','Needs Sir']];
   $('stats').innerHTML=chips.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join('');
-  const pass=t=>filter==='all'||(filter==='mine'&&t.assignee===me.name)||(filter==='pending'&&t.status==='Pending')||(filter==='progress'&&t.status==='In Progress')||(filter==='done'&&t.status==='Done')||(filter==='notdone'&&t.status==='Not Done')||(filter==='approval'&&needsSir(t));
+  const pass=t=>filter==='all'||(filter==='pending'&&t.status==='Pending')||(filter==='progress'&&t.status==='In Progress')||(filter==='done'&&t.status==='Done')||(filter==='notdone'&&t.status==='Not Done')||(filter==='changes'&&t.is_change)||(filter==='approval'&&needsSir(t));
   const shown=todays.filter(pass);
   $('board').innerHTML=myDepts().map(dp=>{
-    const inD=shown.filter(t=>t.dept===dp.k);
+    const inD=shown.filter(t=>t.dept===dp.k),old=carried.filter(t=>t.dept===dp.k);
     const names=people.filter(p=>p.dept===dp.k).map(p=>p.name).join(', ');
-    return `<div class="col"><h2>${dp.name}</h2><div class="sub">${esc(names)}</div>${dp.sections.map(sc=>{
+    return `<div class="col"><h2>${dp.name}</h2><div class="sub">${esc(names)}</div>
+    ${old.length?`<div class="sec"><h3 style="color:var(--warn)"><span>Pending from earlier days</span><span>${old.length}</span></h3>${old.map(card).join('')}</div>`:''}
+    ${dp.sections.map(sc=>{
       const list=inD.filter(t=>t.section===sc);
       return `<div class="sec"><h3><span>${sc}</span><span>${list.length}</span></h3>${list.length?list.map(card).join(''):`<div class="empty">${loading?'Loading…':'No tasks'}</div>`}</div>`;
     }).join('')}</div>`;
   }).join('');
-  $('appr').innerHTML=waiting.length?waiting.map(t=>`<div class="arow"><div><b>${esc(t.client||'Internal')}</b> · ${esc(t.title)}<div class="note" style="margin:2px 0 0">${esc(nice(t.task_date))} · ${esc(t.assignee)} · ${esc(t.section)}</div></div><div class="row"><button data-open="${t.id}">Open</button>${isSir()?`<button class="primary" data-approve="${t.id}">Approve</button>`:''}</div></div>`).join(''):`<div class="empty">Nothing waiting. All finished work is approved.</div>`;
+  const row=(t,btn)=>`<div class="arow"><div><b>${esc(t.title)}</b><div class="note" style="margin:2px 0 0">${esc(nice(t.task_date))} · ${esc(DEPTS.find(d=>d.k===t.dept)?.name||'')} · ${esc(t.section)}</div></div><div class="row"><button data-open="${t.id}">Open</button>${btn}</div></div>`;
+  $('apprM').innerHTML=waitMuskan.length?waitMuskan.map(t=>row(t,isMuskan()?`<button class="primary" data-mok="${t.id}">Approve change</button>`:'')).join(''):`<div class="empty">No change requests waiting.</div>`;
+  $('appr').innerHTML=waitSir.length?waitSir.map(t=>row(t,isSir()?`<button class="primary" data-approve="${t.id}">Approve</button>`:'')).join(''):`<div class="empty">Nothing waiting. All finished work is approved.</div>`;
 }
 function card(t){
   const st=t.status||'Pending';
   return `<button class="card" data-open="${t.id}">
-    <div class="t">${t.client?esc(t.client)+' · ':''}${esc(t.title)}</div>
-    <div class="m">${esc(t.assignee||'Unassigned')}</div>
+    <div class="t">${esc(t.title)}</div>
+    <div class="m">${esc(t.section)}${t.task_date!==day?' · '+esc(nice(t.task_date)):''}${t.done_by?' · by '+esc(t.done_by):''}</div>
     ${st==='Not Done'&&t.reason?`<div class="why">Reason: ${esc(t.reason)}</div>`:''}
-    <div class="tags">${finalDone(t)?'<span class="tag final">Done & approved</span>':`<span class="tag s-${st.replace(' ','')}">${esc(st)}</span>`}
+    <div class="tags">${t.is_change?`<span class="tag chg">Change · Muskan: ${esc(t.muskan_approval)}</span>`:''}${finalDone(t)?'<span class="tag final">Done & approved</span>':`<span class="tag s-${st.replace(' ','')}">${esc(st)}</span>`}
     <span class="tag">Sir: ${esc(t.sir_approval)}</span><span class="tag">Client: ${esc(t.client_approval)}</span></div>
   </button>`;
 }
@@ -263,58 +278,66 @@ function card(t){
 /* ---------- task dialog ---------- */
 function openTask(t){
   const isNew=!t;
-  t=t||{task_date:day,dept:'graphics',section:'Client Post',status:'Pending',sir_approval:'Waiting',client_approval:'Waiting',log:[]};
+  t=t||{task_date:day,dept:me.role==='member'?me.dept:'graphics',status:'Pending',sir_approval:'Waiting',client_approval:'Waiting',muskan_approval:'Waiting',is_change:false,log:[]};
   const edit=canAssign();
-  const dept=DEPTS.find(d=>d.k===t.dept)||DEPTS[0];
-  const team=k=>people.filter(p=>p.dept===k).map(p=>p.name);
+  const seg=(id,list,cur,ok)=>`<div class="seg" id="${id}">${list.map(s=>`<button type="button" data-v="${s}" class="${s===cur?'on':''}" ${ok?'':'disabled'}>${s}</button>`).join('')}</div>`;
+  const secs=k=>(DEPTS.find(d=>d.k===k)||DEPTS[0]).sections;
+  const lock=locked(t);
   const f=$('form');
   f.innerHTML=`<h2>${isNew?'New task':esc(t.title)}</h2>
-  <div class="note" style="margin-top:0">${isNew?'Write everything the team needs, so nobody has to ask.':esc(nice(t.task_date))+' · assigned by '+esc(t.assigned_by||'—')}</div>
-  <div class="two">
-    <div><label for="f-dept">Department</label><select id="f-dept" ${edit?'':'disabled'}>${DEPTS.map(d=>`<option value="${d.k}" ${d.k===dept.k?'selected':''}>${d.name}</option>`).join('')}</select></div>
-    <div><label for="f-sec">Type</label><select id="f-sec" ${edit?'':'disabled'}>${dept.sections.map(s=>`<option ${s===t.section?'selected':''}>${s}</option>`).join('')}</select></div>
-    <div><label for="f-client">Client</label><input id="f-client" value="${esc(t.client)}" placeholder="e.g. Sanidhya Sky" ${edit?'':'disabled'}></div>
-    <div><label for="f-as">Assign to</label><select id="f-as" ${edit?'':'disabled'}>${team(dept.k).map(p=>`<option ${p===t.assignee?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
-  </div>
-  <label for="f-title">Task</label><input id="f-title" value="${esc(t.title)}" placeholder="e.g. 3 carousel posts for site visit campaign" ${edit?'':'disabled'}>
-  <label for="f-desc">Brief / description</label><textarea id="f-desc" placeholder="Size, copy, references, offer, deadline time, anything the client asked for" ${edit?'':'disabled'}>${esc(t.brief)}</textarea>
-  <label for="f-date">Date${isNew||isSir()?'':' (only Sir can change)'}</label><input type="date" id="f-date" value="${esc(t.task_date)}" ${isNew||isSir()?'':'disabled'}>
+  <div class="note" style="margin-top:0">${isNew?esc(nice(day)):esc(nice(t.task_date))+' · added by '+esc(t.assigned_by||'—')}</div>
+  <label>Team</label>${seg('f-dept',DEPTS.map(d=>d.name),(DEPTS.find(d=>d.k===t.dept)||DEPTS[0]).name,edit)}
+  <label>Type</label>${seg('f-sec',secs(t.dept),secs(t.dept).includes(t.section)?t.section:secs(t.dept)[0],edit)}
+  <label for="f-desc">Brief</label><textarea id="f-desc" style="min-height:120px" placeholder="Client name, what to make, size, deadline time, anything needed" ${edit?'':'disabled'}>${esc(t.brief||t.title)}</textarea>
+  <label>Is this a change to an existing design / video?</label>${seg('f-chg',['No','Yes – needs Muskan\'s OK'],t.is_change?'Yes – needs Muskan\'s OK':'No',true)}
+  ${isSir()?`<label for="f-date">Date (only Sir can change)</label><input type="date" id="f-date" value="${esc(t.task_date)}">`:''}
   ${isNew?'':`
-  <label>Status</label><div class="seg" id="f-st">${STATUSES.map(s=>`<button type="button" data-v="${s}" class="${s===t.status?'on':''}">${s}</button>`).join('')}</div>
+  ${t.is_change?`<label>Muskan's approval for this change</label>${seg('f-mus',MUSKAN_A,t.muskan_approval,isMuskan())}`:''}
+  ${lock?`<div class="why" style="margin-top:12px">Waiting for Muskan to approve this change. Work can start after her approval.</div>`:''}
+  <label>Status</label>${seg('f-st',STATUSES,t.status,!lock)}
   <div id="reasonBox"><label for="f-reason">Why not done? (required)</label><textarea id="f-reason" placeholder="e.g. Client did not send logo, shoot cancelled due to rain">${esc(t.reason)}</textarea></div>
   <label for="f-remark">Remark / update</label><textarea id="f-remark" placeholder="Progress note, file link, what is still needed">${esc(t.remark)}</textarea>
   <div class="two">
-    <div><label>Sir's approval</label><div class="seg" id="f-sir">${SIR_A.map(s=>`<button type="button" data-v="${s}" class="${s===t.sir_approval?'on':''}" ${isSir()?'':'disabled'}>${s}</button>`).join('')}</div></div>
-    <div><label>Client approval</label><div class="seg" id="f-ca">${CLIENT_A.map(s=>`<button type="button" data-v="${s}" class="${s===t.client_approval?'on':''}" ${edit?'':'disabled'}>${s}</button>`).join('')}</div></div>
+    <div><label>Sir's approval</label>${seg('f-sir',SIR_A,t.sir_approval,isSir())}</div>
+    <div><label>Client approval</label>${seg('f-ca',CLIENT_A,t.client_approval,edit)}</div>
   </div>
   <div class="log">${(t.log||[]).slice(-6).map(esc).join('<br>')||'No updates yet.'}</div>`}
   <div class="actions">
-    ${!isNew&&isSir()?'<button type="button" class="pink" id="f-del">Delete</button>':''}
+    ${!isNew&&canAssign()?'<button type="button" class="pink" id="f-del">Delete task</button>':''}
     <button type="button" id="f-cancel">Close</button>
-    <button type="button" class="primary" id="f-save">${isNew?'Assign task':'Save update'}</button>
+    <button type="button" class="primary" id="f-save">${isNew?'Add task':'Save update'}</button>
   </div>`;
   const pick=id=>{const b=f.querySelector('#'+id+' .on');return b?b.dataset.v:null};
   const syncReason=()=>{const r=$('reasonBox');if(r)r.style.display=pick('f-st')==='Not Done'?'':'none'};
   syncReason();
-  f.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));syncReason()}));
-  $('f-dept').addEventListener('change',e=>{const d=DEPTS.find(x=>x.k===e.target.value);$('f-sec').innerHTML=d.sections.map(s=>`<option>${s}</option>`).join('');$('f-as').innerHTML=team(d.k).map(p=>`<option>${esc(p)}</option>`).join('')});
+  f.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    if(g.id==='f-dept'){const k=DEPTS.find(d=>d.name===b.dataset.v).k;$('f-sec').innerHTML=secs(k).map((s,i)=>`<button type="button" data-v="${s}" class="${i?'':'on'}">${s}</button>`).join('')}
+    syncReason()}));
   $('f-cancel').onclick=()=>$('dlg').close();
   if($('f-del'))$('f-del').onclick=async()=>{const b=$('f-del');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}const {error}=await sb.from('daily_tasks').delete().eq('id',t.id);if(error)banner('Could not delete: '+error.message);$('dlg').close();load()};
   $('f-save').onclick=async()=>{
-    const title=$('f-title').value.trim();
-    if(!title){$('f-title').focus();return}
+    const brief=$('f-desc').value.trim();
+    if(!brief){$('f-desc').focus();return}
     const log=(t.log||[]).slice(-29);
-    const row={dept:$('f-dept').value,section:$('f-sec').value,client:$('f-client').value.trim(),assignee:$('f-as').value,title,brief:$('f-desc').value.trim(),task_date:$('f-date').value||t.task_date};
-    if(isNew){row.assigned_by=me.name;log.push(`${stamp()} · ${me.name} assigned to ${row.assignee}`)}
+    const dept=DEPTS.find(d=>d.name===pick('f-dept')).k;
+    const wantChange=pick('f-chg')!=='No';
+    const row={dept,section:pick('f-sec'),client:'',assignee:'',title:brief.split('\n')[0].slice(0,80),brief,task_date:($('f-date')&&$('f-date').value)||t.task_date,is_change:wantChange};
+    if(wantChange&&!t.is_change){row.muskan_approval='Waiting';log.push(`${stamp()} · ${me.name} asked Muskan for a change`)}
+    if(isNew){row.assigned_by=me.name;log.push(`${stamp()} · ${me.name} added for ${DEPTS.find(d=>d.k===dept).name}`)}
     else{
       const st=pick('f-st'),sir=pick('f-sir'),ca=pick('f-ca'),reason=$('f-reason').value.trim(),remark=$('f-remark').value.trim();
       if(st==='Not Done'&&!reason){$('f-reason').focus();return}
-      if(st!==t.status)log.push(`${stamp()} · ${me.name}: ${st}`);
+      if(st!==t.status){log.push(`${stamp()} · ${me.name}: ${st}`);if(me.role==='member'||st==='Done')row.done_by=me.name}
       if(sir!==t.sir_approval)log.push(`${stamp()} · Sir: ${sir}`);
       if(ca!==t.client_approval)log.push(`${stamp()} · Client: ${ca} (by ${me.name})`);
       if(row.task_date!==t.task_date)log.push(`${stamp()} · Sir moved date to ${row.task_date}`);
       if(remark!==(t.remark||''))log.push(`${stamp()} · ${me.name} updated remark`);
       Object.assign(row,{status:st,sir_approval:sir,client_approval:ca,reason:st==='Not Done'?reason:'',remark});
+      if(t.is_change&&$('f-mus')){const m=pick('f-mus');if(m!==t.muskan_approval){row.muskan_approval=m;log.push(`${stamp()} · Muskan: ${m}`)}}
+      /* Sir or client asks for changes → goes back to Muskan first, then the team redoes it */
+      if((sir==='Changes needed'&&t.sir_approval!=='Changes needed')||(ca==='Changes needed'&&t.client_approval!=='Changes needed')){
+        Object.assign(row,{is_change:true,muskan_approval:'Waiting',status:'Pending'});log.push(`${stamp()} · Sent to Muskan for change approval`);
+      }
     }
     row.log=log;
     $('f-save').disabled=true;
@@ -324,8 +347,9 @@ function openTask(t){
 }
 
 document.addEventListener('click',async e=>{
-  const o=e.target.closest('[data-open]');if(o){openTask(tasks.find(t=>t.id===o.dataset.open)||waiting.find(t=>t.id===o.dataset.open));return}
-  const a=e.target.closest('[data-approve]');if(a&&isSir()){const t=waiting.find(x=>x.id===a.dataset.approve);if(t)saveTask(t.id,{sir_approval:'Approved',log:[...(t.log||[]),`${stamp()} · Sir: Approved`]});return}
+  const o=e.target.closest('[data-open]');if(o){openTask(all().find(t=>t.id===o.dataset.open));return}
+  const a=e.target.closest('[data-approve]');if(a&&isSir()){const t=waitSir.find(x=>x.id===a.dataset.approve);if(t)saveTask(t.id,{sir_approval:'Approved',log:[...(t.log||[]),`${stamp()} · Sir: Approved`]});return}
+  const m=e.target.closest('[data-mok]');if(m&&isMuskan()){const t=waitMuskan.find(x=>x.id===m.dataset.mok);if(t)saveTask(t.id,{muskan_approval:'Approved',log:[...(t.log||[]),`${stamp()} · Muskan: Approved`]});return}
   const d=e.target.closest('[data-day]');if(d){go(d.dataset.day);return}
   const c=e.target.closest('[data-f]');if(c){filter=c.dataset.f;render()}
 });
