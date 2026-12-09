@@ -629,6 +629,7 @@ function getLocation(){
   return new Promise((resolve)=>{
     if(!navigator.geolocation){ resolve({lat:null,lng:null,denied:true,errCode:2,accuracy:null}); return; }
     let best = null, finished = false, watchId = null, lastErr = 0;
+    const startedAt = Date.now();
     const finish = (res)=>{
       if(finished) return;
       finished = true;
@@ -651,11 +652,12 @@ function getLocation(){
       pos => {
         if(!best || pos.coords.accuracy < best.accuracy) best = pos.coords;
         if(best.accuracy <= 25) done();
+        else if(best.accuracy <= 60 && Date.now() - startedAt > 6000) done();
       },
       err => { lastErr = err && err.code ? err.code : 2; if(lastErr === 1) done(); },
-      {enableHighAccuracy:true, maximumAge:0, timeout:15000}
+      {enableHighAccuracy:true, maximumAge:0, timeout:25000}
     );
-    setTimeout(done, 15000);
+    setTimeout(done, 22000);
   });
 }
 function locationErrorText(loc, action){
@@ -663,6 +665,26 @@ function locationErrorText(loc, action){
     return `Location is blocked for this page. Tap the lock/settings icon next to the web address, set Location to "Allow", then try again to punch ${action}. (Also open the link in Chrome/Safari, not inside WhatsApp.)`;
   }
   return `Couldn't get your location signal. Turn ON phone GPS/Location, move near a window or open area, wait a few seconds and try again to punch ${action}.`;
+}
+
+// Accuracy-aware office check. A reading with accuracy worse than 150m is only an
+// approximate (WiFi/cell-tower) location, so we cannot judge distance from it.
+// For a usable reading we allow up to 50m of GPS error on top of the radius.
+function withinOffice(loc, dist){
+  const acc = loc.accuracy || 0;
+  if(acc > 150) return false;
+  return (dist - Math.min(acc, 50)) <= RADIUS_METERS;
+}
+function locationFarText(loc, dist, action){
+  const acc = loc.accuracy || 0;
+  if(acc > 150){
+    return `Your phone is only giving an approximate location (accuracy +/-${acc}m), so we can't confirm you're at the office. ` +
+      `iPhone: Settings > Privacy & Security > Location Services > Safari Websites > turn ON "Precise Location" (and keep WiFi ON). ` +
+      `Android: turn ON Location with High accuracy / Google Location Accuracy. Then open this link in Safari/Chrome (not inside WhatsApp), wait 10-20 seconds and try to punch ${action} again. ` +
+      `If you're on a shoot, tick 'field duty' above.`;
+  }
+  return `You're too far from the office to punch ${action} (~${Math.round(dist)}m away, need within ${RADIUS_METERS}m). ` +
+    `If you're on a shoot, tick 'field duty' above.`;
 }
 
 // Distance between two GPS points in meters (Haversine formula)
@@ -1079,8 +1101,8 @@ btnIn.addEventListener('click', async ()=>{
 
   if(!fieldDuty){
     const dist = distanceMeters(loc.lat, loc.lng, OFFICE_LAT, OFFICE_LNG);
-    if(dist > RADIUS_METERS){
-      msgBox.textContent = `You're too far from the office to punch in (~${Math.round(dist)}m away, need within ${RADIUS_METERS}m).` + (loc.accuracy && loc.accuracy > 50 ? ` Your phone GPS is weak right now (accuracy +/-${loc.accuracy}m) - turn ON Location (High accuracy mode) and WiFi, move near a window or open area, wait 10 seconds and try again.` : '') + ` If you're on a shoot, tick 'field duty' above.`;
+    if(!withinOffice(loc, dist)){
+      msgBox.textContent = locationFarText(loc, dist, 'in');
       msgBox.className = 'msg err';
       btnIn.disabled = false;
       return;
@@ -1172,8 +1194,8 @@ btnOut.addEventListener('click', async ()=>{
 
   if(!fieldDuty){
     const dist = distanceMeters(loc.lat, loc.lng, OFFICE_LAT, OFFICE_LNG);
-    if(dist > RADIUS_METERS){
-      msgBox.textContent = `You're too far from the office to punch out (~${Math.round(dist)}m away, need within ${RADIUS_METERS}m).` + (loc.accuracy && loc.accuracy > 50 ? ` Your phone GPS is weak right now (accuracy +/-${loc.accuracy}m) - turn ON Location (High accuracy mode) and WiFi, move near a window or open area, wait 10 seconds and try again.` : '') + ` If you're on a shoot, tick 'field duty' above.`;
+    if(!withinOffice(loc, dist)){
+      msgBox.textContent = locationFarText(loc, dist, 'out');
       msgBox.className = 'msg err';
       btnOut.disabled = false;
       return;
