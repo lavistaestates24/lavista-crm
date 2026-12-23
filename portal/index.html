@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a2540">
+<title>Lavista Work Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0a2540;--navy2:#163a5e;--sky:#8fd3ff;--bg:#eef3f8;--card:#fff;--ink:#0a2540;--soft:#4d6378;--line:#cfdbe6;--red:#c2184b;--redbg:#fde8ef;--ok:#0b6b45;--okbg:#dff5ea;--amb:#8a5200;--ambbg:#fff0d1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:16px}
+.hide{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer}
+button:hover{border-color:var(--navy)}
+button:disabled{opacity:.5;cursor:default}
+.go{background:var(--navy);border-color:var(--navy);color:#fff}
+.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.bad{color:var(--red)}
+:focus-visible{outline:3px solid #2f8fd0;outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid #9fb3c6;border-radius:10px;background:#fff}
+textarea{min-height:88px;resize:vertical}
+label,.lb{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+.opt{font-weight:400;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header{background:var(--navy);color:#fff;padding:18px 0 0}
+header .row{justify-content:space-between}
+header h1{font-size:26px;line-height:1.1;font-weight:700}
+header p{color:#b9d0e4;font-size:14px;margin-top:4px}
+header button{background:transparent;color:#fff;border-color:#456583}
+header button.go{background:var(--sky);color:var(--navy);border-color:var(--sky)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:16px}
+nav button{flex:none;border:0;border-radius:10px 10px 0 0;color:#b9d0e4}
+nav button.on{background:var(--bg);color:var(--ink)}
+nav b{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--navy2);color:#fff;font-size:13px;line-height:22px;text-align:center}
+nav .on b{background:var(--navy)}
+main{padding:22px 0 70px}
+#msg{background:var(--redbg);color:var(--red);padding:11px 14px;border-radius:10px;margin-bottom:16px;font-weight:600}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.head h2{font-size:24px;line-height:1.15}
+.head p{color:var(--soft);font-size:15px;margin-top:3px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{padding:0 14px}
+.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.week button{min-height:62px;padding:6px 4px;line-height:1.25;font-size:14px}
+.week button span{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.week .on{background:var(--navy);color:#fff}.week .on span{color:#b9d0e4}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
+.cols h3,.grp h3{font-size:18px;margin-bottom:9px}
+h3 span{font-weight:400;color:var(--soft)}
+.grp{margin-bottom:26px}.grp .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px}
+.grp .card{margin:0;display:flex;flex-direction:column}
+.card .c{font-size:14px;color:var(--soft);font-weight:600}
+.card .t{font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.card p{font-size:15px;white-space:pre-line;overflow-wrap:anywhere;margin-top:6px}
+.meta{font-size:14px;color:var(--soft);margin-top:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:7px;background:#e4ecf4;white-space:nowrap}
+.tag.Done,.tag.up{background:var(--okbg);color:var(--ok)}.tag.Problem,.tag.late{background:var(--redbg);color:var(--red)}.tag.In{background:var(--ambbg);color:var(--amb)}
+.note{background:var(--redbg);color:var(--red);border-radius:9px;padding:8px 11px}
+.card .row{margin-top:auto;padding-top:13px;gap:8px}
+.card .row .done,.card .row .go{flex:1}
+.empty{background:var(--card);border:1px dashed #a9bccd;border-radius:14px;padding:22px 16px;color:var(--soft)}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:14px;text-align:left;background:#e4ecf4;padding:11px 12px;white-space:nowrap}
+td{padding:11px 12px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+td .meta{margin:2px 0 0}
+td .row{gap:6px;flex-wrap:nowrap}
+.nw{white-space:nowrap}
+a{color:#0b5c99}
+.login{min-height:100vh;display:grid;place-items:center;background:var(--navy);padding:16px}
+.login form{background:#fff;border-radius:18px;padding:28px;width:min(400px,100%)}
+.login h1{font-size:30px;line-height:1.1}.login p{color:var(--soft);margin-top:6px}
+.login .go{width:100%;margin-top:18px}
+.err{color:var(--red);font-size:15px;font-weight:600;min-height:23px;margin-top:10px}
+dialog{border:0;border-radius:18px;padding:0;width:min(540px,94vw);max-height:92vh;color:var(--ink)}
+dialog::backdrop{background:rgba(5,20,36,.65)}
+dialog form{padding:22px}
+dialog h2{font-size:22px;line-height:1.2}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.act{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:20px}
+.act .bad{margin-right:auto}
+.pin{font-size:34px;font-weight:700;letter-spacing:.12em;background:var(--bg);border-radius:12px;padding:14px;text-align:center;margin-top:14px}
+@media(max-width:760px){
+ .week{display:flex;overflow-x:auto}.week button{flex:0 0 72px}
+ .tbl{background:none;border:0}thead{display:none}
+ tr{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+ td{display:grid;grid-template-columns:112px 1fr;border:0;padding:4px 0}
+ td::before{content:attr(data-l);color:var(--soft);font-size:14px}
+ td.nil,td.no{display:none}td.x{display:block;padding-top:10px}td.x::before{display:none}
+ td.x .row{flex-wrap:wrap}td.x button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="login" id="login"><form id="lf">
+  <h1>Work Portal</h1><p>Lavista team login</p>
+  <label for="ln">Your name</label><select id="ln"><option value="">Loading names…</option></select>
+  <label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
+  <div class="err" id="le" role="alert"></div>
+  <button class="go" id="lb">Log in</button>
+</form></div>
+
+<div id="app" class="hide">
+<header><div class="wrap">
+  <div class="row"><div><h1>Work Portal</h1><p id="who"></p></div>
+  <div class="row"><button class="go" id="new">+ Assign work</button><button id="out">Log out</button></div></div>
+  <nav id="nav"></nav>
+</div></header>
+<main><div class="wrap"><div id="msg" class="hide" role="alert"></div><div id="view"></div></div></main>
+</div>
+<dialog id="dlg"><form id="df" novalidate></form></dialog>
+
+<script>
+{
+const URL_='https://vvkcxgnbiqqijkgdtssx.supabase.co', KEY='sb_publishable_yy27Uz4rQMIjir90hkuk2Q_ndBIANzC';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KIND={shoot:'Shoot',video:'Editing',graphic:'Graphics'};
+const TEAM={admin:'Sir',head:'Creative head',manager:'Manager · Social media',shoot:'Shoot team',editing:'Editing team',graphics:'Graphics team'};
+const ROLE_KIND={shoot:'shoot',editing:'video',graphics:'graphic'};
+/* login lasts while the tab is open; closing the browser asks for the PIN again */
+const store={get:()=>{try{return sessionStorage.getItem('wp_t')}catch{return null}},set:v=>{try{v?sessionStorage.setItem('wp_t',v):sessionStorage.removeItem('wp_t')}catch{}}};
+let token=null,S=null,tab='',day='',mine=true,listDone={},gfilter='All',busy=false;
+
+/* ---------- server ---------- */
+async function rpc(fn,args={}){
+  let r;
+  try{r=await fetch(`${URL_}/rest/v1/rpc/${fn}`,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(args)})}
+  catch{throw Error('No connection. Check your internet and try again.')}
+  const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch{}
+  if(!r.ok){
+    const m=d?.message||'Something went wrong. Try again.';
+    if(m==='LOGIN_AGAIN'){logout(true);throw Error('Please log in again.')}
+    throw Error(m)}
+  return d;
+}
+const say=m=>{$('msg').textContent=m||'';$('msg').classList.toggle('hide',!m)};
+async function load(){
+  const t=token,d=await rpc('wp_state',{p_token:t});
+  if(t!==token)return;
+  const first=!S,old=S?.today;S=d;
+  if(first||day===old)day=d.today;
+  if(first)tab=boss()?'board':'work';
+  say('');render();
+}
+const refresh=()=>load().catch(e=>{if(token)say(e.message)});
+
+/* ---------- login ---------- */
+async function names(){
+  try{const n=await rpc('wp_names');$('ln').innerHTML='<option value="">Choose your name</option>'+n.map(x=>`<option>${esc(x)}</option>`).join('')}
+  catch(e){$('ln').innerHTML='<option value="">Names not loaded</option>';$('le').textContent=e.message}
+}
+$('lf').onsubmit=async e=>{
+  e.preventDefault();$('le').textContent='';
+  if(!$('ln').value||!$('lp').value){$('le').textContent='Choose your name and enter your PIN.';return}
+  $('lb').disabled=true;
+  try{const d=await rpc('wp_login',{p_name:$('ln').value,p_pin:$('lp').value.trim()});
+    if(d.error)throw Error(d.error);
+    token=d.token;store.set(token);await open_()}
+  catch(x){$('le').textContent=x.message}
+  $('lb').disabled=false;
+};
+async function open_(){await load();$('lp').value='';$('login').classList.add('hide');$('app').classList.remove('hide')}
+function logout(expired){
+  if(!expired&&token)rpc('wp_logout',{p_token:token}).catch(()=>{});
+  token=null;S=null;store.set(null);if($('dlg').open)$('dlg').close();
+  $('app').classList.add('hide');$('login').classList.remove('hide');$('le').textContent=expired?'Please log in again.':'';names();
+}
+$('out').onclick=()=>logout();
+
+/* ---------- helpers ---------- */
+const boss=()=>!ROLE_KIND[S.me.role], sir=()=>S.me.role==='admin', head=()=>['admin','head'].includes(S.me.role);
+const D=s=>new Date(s+'T12:00');
+const plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+const fmt=(s,o={day:'numeric',month:'short'})=>s?D(s).toLocaleDateString('en-IN',o):'';
+const dayOf=ts=>ts?new Date(ts).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}):'';
+const rel=s=>s===S.today?'Today':s===plus(S.today,1)?'Tomorrow':fmt(s,{weekday:'short',day:'numeric',month:'short'});
+const days=(a,b)=>Math.round((D(b)-D(a))/864e5);
+const time=t=>{if(!/^\d\d:\d\d$/.test(t||''))return t||'';const[h,m]=t.split(':');return `${h%12||12}:${m} ${h<12?'am':'pm'}`};
+const nm=id=>S.staff.find(p=>p.id===id)?.name||'';
+const link=(u,t)=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:esc(u);
+const open=j=>j.status!=='Done';
+const late=j=>open(j)&&j.work_date&&j.work_date<S.today;
+const since=j=>j.shoot_date||dayOf(j.created_at);
+const editList=(d)=>S.jobs.filter(j=>j.kind==='video'&&open(j)!==d).sort((a,b)=>d?(b.done_at||'').localeCompare(a.done_at||''):since(a).localeCompare(since(b))||a.created_at.localeCompare(b.created_at));
+const upList=(k,d)=>S.jobs.filter(j=>j.kind===k&&!open(j)&&!!j.uploaded_at===d).sort((a,b)=>d?b.uploaded_at.localeCompare(a.uploaded_at):a.done_at.localeCompare(b.done_at));
+const byDue=(a,b)=>(a.work_date||'9').localeCompare(b.work_date||'9')||(a.at_time||'99').localeCompare(b.at_time||'99')||a.created_at.localeCompare(b.created_at);
+
+/* ---------- screens ---------- */
+function render(){
+  $('who').textContent=`${S.me.name} · ${TEAM[S.me.role]}`;
+  $('new').classList.toggle('hide',!boss());
+  const free=editList(false).length;
+  const tabs=boss()?[['board','Daily work'],['edit','Editing list',free],['vup','Video uploading',upList('video',false).length],['gup','Graphics uploading',upList('graphic',false).length],...(sir()?[['team','Team']]:[])]
+    :S.me.role==='editing'?[['work','My work'],['edit','Editing list',free]]:[['work','My work']];
+  $('nav').innerHTML=tabs.map(([k,l,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}" ${k===tab?'aria-current="page"':''}>${l}${n!=null?`<b>${n}</b>`:''}</button>`).join('');
+  $('view').innerHTML={board,work,edit:editView,vup:()=>upView('video'),gup:()=>upView('graphic'),team:teamView}[tab]();
+}
+function card(j){
+  const b=boss(),st=j.status,mineTeam=!b&&ROLE_KIND[S.me.role]===j.kind;
+  const sub=[j.kind==='graphic'?j.gtype:'',j.at_time?time(j.at_time):'',j.place].filter(Boolean).join(' · ');
+  return `<article class="card"><div class="c">${esc(j.client)}</div><div class="t">${esc(j.title)}</div>
+  ${sub?`<div class="meta">${esc(sub)}</div>`:''}
+  ${j.remarks?`<p>${esc(j.remarks)}</p>`:''}
+  ${j.changes?`<p class="note">Change needed: ${esc(j.changes)}</p>`:''}
+  ${j.problem?`<p class="note">Problem: ${esc(j.problem)}</p>`:''}
+  ${j.kind==='video'&&(j.shoot_date||j.raw_link)?`<div class="meta">${j.shoot_date?'Shot on '+fmt(j.shoot_date)+(j.shoot_by?' by '+esc(j.shoot_by):''):''}${j.raw_link?' · '+link(j.raw_link,'Open footage'):''}</div>`:''}
+  <div class="meta">${j.assignee?esc(nm(j.assignee)):'Anyone in the team'}${j.created_by?' · given by '+esc(j.created_by):''}</div>
+  <div class="tags"><span class="tag ${st.split(' ')[0]}">${st}</span>${late(j)?`<span class="tag late">Late · was ${fmt(j.work_date)}</span>`:''}${j.uploaded_at?'<span class="tag up">Uploaded</span>':''}</div>
+  <div class="row">${open(j)?(mineTeam?`${st!=='In Progress'?`<button data-a="start" data-id="${j.id}">Start</button>`:''}<button class="done" data-a="done" data-id="${j.id}">Done</button><button data-a="problem" data-id="${j.id}">Problem</button>`
+     :`<button data-a="open" data-id="${j.id}">Edit</button><button data-a="done" data-id="${j.id}">Mark done</button>`)
+     :(j.uploaded_at?'':`<button data-a="undo" data-id="${j.id}">Undo done</button>`)}</div></article>`;
+}
+function board(){
+  const start=plus(S.today,-1),wk=[0,1,2,3,4,5,6].map(i=>plus(start,i));
+  if(!wk.includes(day))wk.splice(0,7,...[-3,-2,-1,0,1,2,3].map(i=>plus(day,i)));
+  const on=d=>S.jobs.filter(j=>j.work_date===d||(d===S.today&&late(j)));
+  const L=on(day).sort(byDue);
+  return `<div class="head"><div><h2>${day===S.today||day===plus(S.today,1)?rel(day)+', ':''}${fmt(day,{weekday:'long',day:'numeric',month:'long'})}</h2><p>${L.filter(j=>!open(j)).length} of ${L.length} tasks done</p></div>
+  <input type="date" id="pick" aria-label="Go to date" value="${day}" style="width:auto"></div>
+  <div class="week">${wk.map(d=>{const l=on(d);return `<button data-day="${d}" class="${d===day?'on':''}">${rel(d).replace(',','')}<span>${l.filter(j=>!open(j)).length}/${l.length} done</span></button>`}).join('')}</div>
+  <div class="cols">${Object.keys(KIND).map(k=>{const l=L.filter(j=>j.kind===k);return `<section><h3>${KIND[k]} <span>${l.length}</span></h3>${l.map(card).join('')||`<div class="empty">No ${KIND[k].toLowerCase()} work for this day.</div>`}</section>`}).join('')}</div>`;
+}
+function work(){
+  const k=ROLE_KIND[S.me.role],T=S.today,tm=plus(T,1);
+  const l=S.jobs.filter(j=>j.kind===k&&j.work_date&&(!mine||!j.assignee||j.assignee===S.me.id)).sort(byDue),o=l.filter(open);
+  const G=[['Today',o.filter(j=>j.work_date<=T)],['Tomorrow',o.filter(j=>j.work_date===tm)],['Coming up',o.filter(j=>j.work_date>tm)],['Finished in the last 7 days',l.filter(j=>!open(j)&&dayOf(j.done_at)>plus(T,-7)).sort((a,b)=>b.done_at.localeCompare(a.done_at))]];
+  return `<div class="head"><div><h2>${mine?'My work':'Whole team'}</h2><p>${fmt(T,{weekday:'long',day:'numeric',month:'long'})}</p></div>
+  <div class="seg"><button data-mine="1" class="${mine?'on':''}">My work</button><button data-mine="" class="${mine?'':'on'}">Whole team</button></div></div>
+  ${G.map(([t,x],i)=>i>1&&!x.length?'':`<section class="grp"><h3>${t}${i===2?'':` <span>${x.length}</span>`}</h3>${x.length?`<div class="cards">${x.map(j=>i===2?card(j).replace('<div class="tags">',`<div class="tags"><span class="tag">${rel(j.work_date)}</span>`):card(j)).join('')}</div>`:`<div class="empty">${i?'Nothing planned for tomorrow yet.':'No work left for today.'}</div>`}</section>`).join('')}`;
+}
+const table=(cols,rows)=>`<div class="tbl"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td data-l="${cols[i]}" class="${cols[i]==='No.'?'no':cols[i]===''?'x':v===''?'nil':''}"><div>${v}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const top_=(key,title,sub,a,b,extra='')=>`<div class="head"><div><h2>${title}</h2><p>${sub}</p></div><div class="row">${extra}<div class="seg"><button data-ld="${key}" class="${listDone[key]?'':'on'}">${a}</button><button data-ld="${key}" data-v="1" class="${listDone[key]?'on':''}">${b}</button></div>${boss()?`<button data-x="${key}">Download Excel</button>`:''}</div></div>`;
+function editView(){
+  const d=!!listDone.edit,l=editList(d);
+  return top_('edit','Editing list',d?'Finished edits, newest first (last 45 days)':'Oldest shoot is on top. Edit that one first.','To edit','Edited')+(l.length?table(d?['No.','Client / project','Video','Shoot date','Edited on','Edited by','File','']:['No.','Client / project','Video','Shoot date','Waiting','Editor','Edit date','Status',''],l.map((j,i)=>{
+    const c=[i+1,`<b>${esc(j.client)}</b>`,esc(j.title)+(j.remarks?`<div class="meta">${esc(j.remarks)}</div>`:'')+(j.changes?`<div class="meta bad">Change needed: ${esc(j.changes)}</div>`:'')+(j.problem?`<div class="meta bad">Problem: ${esc(j.problem)}</div>`:'')+(!d&&j.raw_link?`<div class="meta">${link(j.raw_link,'Open footage')}</div>`:''),`<span class="nw">${fmt(j.shoot_date)||'–'}</span>`];
+    if(d)return [...c,`<span class="nw">${fmt(dayOf(j.done_at))}</span>`,esc(j.done_by),j.final_link?link(j.final_link,'Open'):'',j.uploaded_at?'<span class="tag up">Uploaded</span>':`<button data-a="undo" data-id="${j.id}">Undo</button>`];
+    const w=Math.max(0,days(since(j),S.today));
+    return [...c,`<span class="nw ${w>3?'bad':''}">${w} day${w===1?'':'s'}</span>`,j.assignee?esc(nm(j.assignee)):'<span class="bad nw">Not assigned</span>',`<span class="nw">${j.work_date?rel(j.work_date):'–'}</span>`,`<span class="tag ${j.status.split(' ')[0]}">${j.status}</span>`,
+      boss()?`<button data-a="open" data-id="${j.id}" class="${j.work_date?'':'go'}">${j.work_date?'Edit':'Assign'}</button>`:j.assignee===S.me.id?`<button class="done" data-a="done" data-id="${j.id}">Done</button>`:`<button class="nw" data-a="start" data-id="${j.id}">Take this</button>`];
+  })):`<div class="empty">${d?'No finished edits yet.':'No videos waiting. When a shoot is marked done, it appears here by itself.'}</div>`);
+}
+function upView(k){
+  const key=k==='video'?'vup':'gup',g=k==='graphic',d=!!listDone[key];
+  let l=upList(k,d);if(g&&gfilter!=='All')l=l.filter(j=>j.gtype===gfilter);
+  const f=g?`<div class="seg">${['All','Post','Campaign'].map(x=>`<button data-gf="${x}" class="${x===gfilter?'on':''}">${x}</button>`).join('')}</div>`:'';
+  const cols=['No.','Client / project',g?'Graphic':'Video',g?'Type':'Shoot date',g?'Made on':'Edited on',g?'Made by':'Editor','File',...(d?['Uploaded on','Uploaded by','Platform']:[]),''];
+  return top_(key,g?'Graphics uploading':'Video uploading',d?'Already uploaded, newest first (last 45 days)':'Finished and ready to upload. Oldest first.','To upload','Uploaded',f)+(l.length?table(cols,l.map((j,i)=>[i+1,`<b>${esc(j.client)}</b>`,esc(j.title)+(j.remarks?`<div class="meta">${esc(j.remarks)}</div>`:'')+(j.done_note?`<div class="meta">Note: ${esc(j.done_note)}</div>`:''),g?`<span class="tag">${esc(j.gtype)}</span>`:`<span class="nw">${fmt(j.shoot_date)||'–'}</span>`,`<span class="nw">${fmt(dayOf(j.done_at))}</span>`,esc(j.done_by),j.final_link?link(j.final_link,'Open'):'–',
+    ...(d?[`<span class="nw">${fmt(dayOf(j.uploaded_at))}</span>`,esc(j.uploaded_by),esc(j.platform)||'–',`<button data-a="unupload" data-id="${j.id}">Undo</button>`]
+    :[`<div class="row"><button class="done nw" data-a="uploaded" data-id="${j.id}">Mark uploaded</button>${head()?`<button class="nw" data-a="changes" data-id="${j.id}">Send back</button>`:''}</div>`])])):`<div class="empty">${d?'Nothing uploaded yet.':`Nothing waiting. When ${g?'a designer':'an editor'} presses Done, it appears here by itself.`}</div>`);
+}
+function teamView(){
+  return `<div class="head"><div><h2>Team</h2><p>Each person logs in with their name and PIN, and sees only their team's work.</p></div><button class="go" data-t="add">+ Add person</button></div>`+
+  table(['Name','Team','Login',''],S.staff.map(p=>[`<b>${esc(p.name)}</b>`,TEAM[p.role],p.active?'On':'<span class="bad">Off</span>',`<div class="row"><button data-t="pin" data-id="${p.id}">New PIN</button>${p.id===S.me.id?'':`<button data-t="active" data-id="${p.id}">${p.active?'Turn off':'Turn on'}</button>`}</div>`]));
+}
+
+/* ---------- dialogs ---------- */
+function ask(html,save,label='Save',cls='go',extra=''){
+  $('df').innerHTML=html+`<div class="err" id="de" role="alert"></div><div class="act">${extra}<button type="button" data-close>Cancel</button>${save?`<button class="${cls}" id="ds">${label}</button>`:''}</div>`;
+  $('df').onsubmit=async e=>{
+    e.preventDefault();if(!save||busy)return;busy=true;$('ds').disabled=true;$('de').textContent='';
+    try{const keep=await save();if(!keep)$('dlg').close();refresh()}catch(x){if($('de'))$('de').textContent=x.message;if($('ds'))$('ds').disabled=false}
+    busy=false;
+  };
+  if(!$('dlg').open)$('dlg').showModal();
+}
+$('df').onclick=e=>{
+  if(e.target.closest('[data-close]'))$('dlg').close();
+  const s=e.target.closest('.seg button');
+  if(s){s.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',s.parentNode.dataset.multi?(b===s?!b.classList.contains('on'):b.classList.contains('on')):b===s));s.parentNode.dispatchEvent(new Event('pick'))}
+};
+const seg=(id,l,cur,multi)=>`<div class="seg" id="${id}" ${multi?'data-multi="1"':''}>${l.map(([v,t])=>`<button type="button" data-v="${v}" class="${v===cur?'on':''}">${t}</button>`).join('')}</div>`;
+const val=id=>[...document.querySelectorAll(`#${id} .on`)].map(b=>b.dataset.v).join(', ');
+const f=id=>$(id)?.value.trim()||'';
+const act=(id,a,p={})=>rpc('wp_act',{p_token:token,p_id:id,p_action:a,p});
+
+function jobForm(j){
+  let k=j?.kind||'shoot';const isNew=!j;j=j||{};
+  const clients=[...new Set(S.jobs.map(x=>x.client))].sort();
+  const draw=()=>{
+    const keep=isNew&&$('jc')?{client:f('jc'),title:f('jt'),remarks:f('jr'),work_date:f('jd')}:j;
+    const ppl=S.staff.filter(p=>(p.active||p.id===j.assignee)&&ROLE_KIND[p.role]===k),lock=!isNew&&j.work_date&&!sir();
+    ask(`<h2>${isNew?'Assign work':k==='video'&&!j.work_date?'Assign editing':'Edit task'}</h2>
+    ${isNew?`<div class="lb">Team</div>${seg('jk',Object.entries(KIND),k)}`:j.shoot_date?`<div class="meta">Shot on ${fmt(j.shoot_date)}${j.shoot_by?' by '+esc(j.shoot_by):''}</div>`:''}
+    ${k==='graphic'?`<div class="lb">Type</div>${seg('jg',[['Post','Post'],['Campaign','Campaign']],j.gtype||'Post')}`:''}
+    <label for="jc">Client / project name</label><input id="jc" list="cl" autocomplete="off" value="${esc(keep.client)}"><datalist id="cl">${clients.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+    <label for="jt">${{shoot:'What to shoot',video:'Which video to edit',graphic:'Which graphic to make'}[k]}</label><input id="jt" autocomplete="off" value="${esc(keep.title)}">
+    ${k==='shoot'?`<div class="two"><div><label for="jp">Shoot location</label><input id="jp" value="${esc(j.place)}"></div><div><label for="jh">Time</label><input id="jh" type="time" value="${esc(j.at_time)}"></div></div>`:''}
+    <div class="two"><div><label for="jd">${{shoot:'Shoot date',video:'Editing date',graphic:'Work date'}[k]}</label><input id="jd" type="date" value="${esc(keep.work_date||plus(S.today,1))}" ${lock?'disabled':''}></div>
+    <div><label for="ja">Give to</label><select id="ja"><option value="">Anyone in the team</option>${ppl.map(p=>`<option value="${p.id}" ${p.id===j.assignee?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
+    ${lock?'<div class="meta">Only Sir can change the date.</div>':''}
+    <label for="jr">Remarks <span class="opt">(optional)</span></label><textarea id="jr">${esc(keep.remarks)}</textarea>
+    ${k==='video'?`${j.shoot_id?'':`<label for="js">Shoot date <span class="opt">(optional)</span></label><input id="js" type="date" value="${esc(j.shoot_date)}">`}<label for="jl">Footage link <span class="opt">(optional)</span></label><input id="jl" type="url" value="${esc(j.raw_link)}">`:''}`,
+    ()=>rpc('wp_save',{p_token:token,p_id:j.id||null,p:{kind:k,client:f('jc'),title:f('jt'),remarks:f('jr'),place:f('jp'),at_time:f('jh'),work_date:f('jd'),assignee:f('ja'),gtype:val('jg'),shoot_date:f('js'),raw_link:f('jl')}}).then(()=>{if(isNew){day=f('jd');tab='board'}}),
+    isNew||!j.work_date?'Assign':'Save','go',isNew?'':`<button type="button" class="bad" id="del">Delete</button>`);
+    if($('jk'))$('jk').addEventListener('pick',()=>{k=val('jk');draw()});
+    if($('del'))$('del').onclick=async()=>{const b=$('del');if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to delete';return}try{await act(j.id,'delete');$('dlg').close();refresh()}catch(e){$('de').textContent=e.message}};
+  };draw();
+}
+function doneForm(j){
+  const t=`<h2>${j.kind==='shoot'?'Shoot done':j.kind==='video'?'Editing done':'Graphic done'}</h2><div class="meta">${esc(j.client)} · ${esc(j.title)}</div>`;
+  if(j.kind==='shoot')ask(t+`<label for="xc">How many videos to edit from this shoot?</label><input id="xc" type="number" inputmode="numeric" min="1" max="30" value="1">
+    <label for="xl">Footage link <span class="opt">(Drive link, optional)</span></label><input id="xl" type="url">
+    <label for="xt">Note for the editor <span class="opt">(optional)</span></label><textarea id="xt"></textarea><div class="meta">This goes to the Editing list with today's date.</div>`,
+    ()=>act(j.id,'done',{count:f('xc')||'1',link:f('xl'),text:f('xt')}),'Shoot done','done');
+  else ask(t+`<label for="xl">Final file link <span class="opt">(Drive link, optional)</span></label><input id="xl" type="url">
+    <label for="xt">Note for uploading <span class="opt">(optional)</span></label><textarea id="xt"></textarea><div class="meta">This goes to the ${j.kind==='video'?'Video':'Graphics'} uploading list.</div>`,
+    ()=>act(j.id,'done',{link:f('xl'),text:f('xt')}),'Done','done');
+}
+const textForm=(j,a,h,l,b)=>ask(`<h2>${h}</h2><div class="meta">${esc(j.client)} · ${esc(j.title)}</div><label for="xt">${l}</label><textarea id="xt"></textarea>`,()=>act(j.id,a,{text:f('xt')}),b);
+const showPin=r=>{ask(`<h2>PIN for ${esc(r.name)}</h2><div class="pin">${esc(r.pin)}</div><p class="meta">Send this to ${esc(r.name)} now. It is shown only once; if it is lost, make a new one here.</p>`);$('df').querySelector('[data-close]').textContent='Close'};
+function teamForm(a,p){
+  const pin=`<label for="tp">PIN <span class="opt">(6 to 8 digits; leave empty to make one automatically)</span></label><input id="tp" inputmode="numeric" maxlength="8" autocomplete="off">`;
+  const run=x=>rpc('wp_team',{p_token:token,p_action:a,p:x});
+  if(a==='add')ask(`<h2>Add person</h2><label for="tn">Name</label><input id="tn" autocomplete="off"><label for="tr">Team</label><select id="tr">${['shoot','editing','graphics','manager','head','admin'].map(r=>`<option value="${r}">${r==='admin'?'Sir (full access)':TEAM[r]}</option>`).join('')}</select>${pin}`,async()=>{showPin(await run({name:f('tn'),role:f('tr'),pin:f('tp')}));return true},'Add');
+  else if(a==='pin')ask(`<h2>New PIN for ${esc(p.name)}</h2><p class="meta">The old PIN stops working.${p.id===S.me.id?' You will need to log in again.':''}</p>${pin}`,async()=>{showPin(await run({id:p.id,pin:f('tp')}));if(p.id===S.me.id){const r=$('dlg');r.addEventListener('close',()=>logout(true),{once:true})}return true},'Make PIN');
+  else ask(`<h2>${p.active?'Turn off':'Turn on'} login for ${esc(p.name)}?</h2><p class="meta">Their old work stays in all the lists.</p>`,()=>run({id:p.id}),p.active?'Turn off':'Turn on');
+}
+
+/* ---------- Excel ---------- */
+const lib=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(Error('Excel could not load. Check your internet and try again.'))};document.head.append(s)});
+async function excel(key,btn){
+  btn.disabled=true;btn.textContent='Preparing…';
+  try{
+    const [d]=await Promise.all([rpc('wp_state',{p_token:token,p_all:true}),lib()]);S=d;
+    const x=s=>s?(Date.UTC(...s.split('-').map((v,i)=>i===1?v-1:+v))/864e5+25569):null;   /* real Excel dates */
+    const DT=new Set(['Shoot Date','Edit Date','Edited On','Made On','Uploaded On']);
+    const base=(j,g)=>({'Client / Project':j.client,[g?'Graphic':'Video']:j.title,...(g?{Type:j.gtype}:{'Shoot Date':x(j.shoot_date)})});
+    const E=j=>({...base(j),'Shot By':j.shoot_by,Editor:nm(j.assignee),'Edit Date':x(j.work_date),Status:j.status,'Edited On':x(dayOf(j.done_at)),Remarks:j.remarks,'Footage Link':j.raw_link});
+    const U=j=>{const g=j.kind==='graphic';return {...base(j,g),[g?'Made On':'Edited On']:x(dayOf(j.done_at)),[g?'Made By':'Editor']:j.done_by,'Upload Status':j.uploaded_at?'Uploaded':'Pending','Uploaded On':x(dayOf(j.uploaded_at)),'Uploaded By':j.uploaded_by,Platform:j.platform,Remarks:[j.remarks,j.done_note].filter(Boolean).join(' | '),'File Link':j.final_link}};
+    const k=key==='gup'?'graphic':'video';
+    const [name,A,B]=key==='edit'?['Editing List',['To Edit',editList(false).map(E)],['Edited',editList(true).map(E)]]:[k==='video'?'Video Uploading':'Graphics Uploading',['To Upload',upList(k,false).map(U)],['Uploaded',upList(k,true).map(U)]];
+    const wb=XLSX.utils.book_new(),hd=Object.keys((key==='edit'?E:U)({kind:k}));
+    for(const [t,rows] of [A,B]){
+      const h=['No.',...hd],ws=XLSX.utils.aoa_to_sheet([h,...rows.map((r,i)=>[i+1,...hd.map(c=>r[c]??null)])]);
+      h.forEach((c,ci)=>{if(DT.has(c))rows.forEach((_,ri)=>{const q=ws[XLSX.utils.encode_cell({c:ci,r:ri+1})];if(q)q.z='dd-mmm-yyyy'})});
+      ws['!cols']=h.map(c=>({wch:c==='No.'?5:DT.has(c)?13:/Client|Video|Graphic$/.test(c)?28:/Remarks|Link/.test(c)?34:14}));
+      ws['!autofilter']={ref:XLSX.utils.encode_range({s:{c:0,r:0},e:{c:h.length-1,r:rows.length}})};
+      XLSX.utils.book_append_sheet(wb,ws,t);
+    }
+    XLSX.writeFile(wb,`${name} ${S.today}.xlsx`);say('');
+  }catch(e){if(token)say(e.message)}
+  if(token)render();
+}
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('#app button');if(!b||!S)return;const d=b.dataset;
+  if(d.tab){tab=d.tab;render();if(tab!=='team')refresh()}
+  else if(d.day){day=d.day;render()}
+  else if('mine' in d){mine=!!d.mine;render()}
+  else if(d.ld){listDone[d.ld]=!!d.v;render()}
+  else if(d.gf){gfilter=d.gf;render()}
+  else if(d.x)excel(d.x,b);
+  else if(d.t)teamForm(d.t,S.staff.find(p=>p.id===d.id));
+  else if(d.a){
+    const j=S.jobs.find(x=>x.id===d.id);if(!j)return;
+    if(d.a==='open')jobForm(j);
+    else if(d.a==='done')doneForm(j);
+    else if(d.a==='problem')textForm(j,'problem','What is the problem?','Reason','Save');
+    else if(d.a==='changes')textForm(j,'changes','Send back for changes','What needs to change?','Send back');
+    else if(d.a==='uploaded')ask(`<h2>Mark as uploaded</h2><div class="meta">${esc(j.client)} · ${esc(j.title)}</div><div class="lb">Where? <span class="opt">(optional)</span></div>${seg('xp',['Instagram','Facebook','YouTube','Meta Ads'].map(x=>[x,x]),'',true)}`,()=>act(j.id,'uploaded',{text:val('xp')}),'Uploaded','done');
+    else{b.disabled=true;try{await act(j.id,d.a);await load()}catch(x){if(token)say(x.message);b.disabled=false}}
+  }
+});
+$('new').onclick=()=>jobForm();
+document.addEventListener('change',e=>{if(e.target.id==='pick'&&e.target.value){day=e.target.value;render()}});
+const tick=()=>{if(token&&S&&!$('dlg').open&&!document.hidden&&document.activeElement?.id!=='pick')refresh()};
+setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+
+(async()=>{names();token=store.get();if(token)try{await open_()}catch(e){if(token)$('le').textContent=e.message}})();
+}
+</script>
+</body>
+</html>
