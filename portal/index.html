@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a2540">
 <title>Lavista Work Portal</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Work Portal">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -78,7 +82,7 @@ a{color:#0b5c99}
 .login{min-height:100vh;display:grid;place-items:center;background:var(--navy);padding:16px}
 .login form{background:#fff;border-radius:18px;padding:28px;width:min(400px,100%)}
 .login h1{font-size:30px;line-height:1.1}.login p{color:var(--soft);margin-top:6px}
-.login .go{width:100%;margin-top:18px}
+.login .go{width:100%;margin-top:18px}#inst{width:100%;margin-top:10px}
 .err{color:var(--red);font-size:15px;font-weight:600;min-height:23px;margin-top:10px}
 dialog{border:0;border-radius:18px;padding:0;width:min(540px,94vw);max-height:92vh;color:var(--ink)}
 dialog::backdrop{background:rgba(5,20,36,.65)}
@@ -107,6 +111,7 @@ dialog h2{font-size:22px;line-height:1.2}
   <label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
   <div class="err" id="le" role="alert"></div>
   <button class="go" id="lb">Log in</button>
+  <button type="button" id="inst" class="hide">Install app</button><p id="insth" class="hide" role="status"></p>
 </form></div>
 
 <div id="app" class="hide">
@@ -377,6 +382,22 @@ $('new').onclick=()=>jobForm();
 document.addEventListener('change',e=>{if(e.target.id==='pick'&&e.target.value){day=e.target.value;render()}});
 const tick=()=>{if(token&&S&&!$('dlg').open&&!document.hidden&&document.activeElement?.id!=='pick')refresh()};
 setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+
+/* ---------- install as app ---------- */
+let prompt_=null;
+const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+$('inst').classList.toggle('hide',!!isApp);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e});
+addEventListener('appinstalled',()=>{$('inst').classList.add('hide');$('insth').textContent='Installed. Open Work Portal from your desktop or home screen.';$('insth').classList.remove('hide')});
+$('inst').onclick=async()=>{
+  if(prompt_){const p=prompt_;prompt_=null;p.prompt();return}
+  const u=navigator.userAgent;
+  $('insth').textContent=/iPhone|iPad/.test(u)?'Open this page in Safari, tap the Share button, then "Add to Home Screen".'
+    :/Android/.test(u)?'Open this page in Chrome, tap the ⋮ menu, then "Add to Home screen" or "Install app".'
+    :'Open this page in Chrome or Edge. Click the install icon at the right end of the address bar, or find "Install" in the browser menu.';
+  $('insth').classList.remove('hide');
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 (async()=>{names();token=store.get();if(token)try{await open_()}catch(e){if(token)$('le').textContent=e.message}})();
 }
