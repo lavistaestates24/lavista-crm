@@ -76,7 +76,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{font-size:14px;text-align:left;background:#e4ecf4;padding:11px 12px;white-space:nowrap}
 td{padding:11px 12px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 td .meta{margin:2px 0 0}
-td .row{gap:6px;flex-wrap:nowrap}
+td .row{gap:6px;flex-wrap:nowrap}td button{white-space:nowrap;flex:none}
 .nw{white-space:nowrap}
 a{color:#0b5c99}
 .login{min-height:100vh;display:grid;place-items:center;background:var(--navy);padding:16px}
@@ -84,6 +84,21 @@ a{color:#0b5c99}
 .login h1{font-size:30px;line-height:1.1}.login p{color:var(--soft);margin-top:6px}
 .login .go{width:100%;margin-top:18px}#inst{width:100%;margin-top:10px}
 .err{color:var(--red);font-size:15px;font-weight:600;min-height:23px;margin-top:10px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:14px;color:var(--soft)}
+.kpi b{display:block;font-size:26px;line-height:1.2;color:var(--ink)}
+.alert{background:var(--redbg);color:var(--red);border-radius:12px;padding:12px 15px;margin-bottom:16px;font-weight:600}
+.alert button{margin-left:8px;color:var(--ink)}
+tr.err td{background:#fff3f7}
+.sec{margin-top:34px;padding-top:26px;border-top:2px solid #b9c9d8}
+details{font-size:14px;margin-top:4px}summary{cursor:pointer;color:#0b5c99;min-height:28px}
+ul{margin:4px 0 0;padding-left:18px}li{overflow-wrap:anywhere}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:820px}
+.box h3{font-size:18px}.box .go{margin-top:14px}
+.pr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.pr b{display:block}.pr label{margin-top:8px}
+.dn{display:flex;gap:6px;align-items:center}.dn input{width:auto}
+dialog.wide{width:min(720px,96vw)}
 dialog{border:0;border-radius:18px;padding:0;width:min(540px,94vw);max-height:92vh;color:var(--ink)}
 dialog::backdrop{background:rgba(5,20,36,.65)}
 dialog form{padding:22px}
@@ -130,11 +145,11 @@ const URL_='https://vvkcxgnbiqqijkgdtssx.supabase.co', KEY='sb_publishable_yy27U
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KIND={shoot:'Shoot',video:'Editing',graphic:'Graphics'};
-const TEAM={admin:'Sir',head:'Creative head',manager:'Manager · Social media',shoot:'Shoot team',editing:'Editing team',graphics:'Graphics team'};
-const ROLE_KIND={shoot:'shoot',editing:'video',graphics:'graphic'};
+const TEAM={admin:'Full access',head:'Social media manager',manager:'Social media manager',meta:'Meta expert',caller:'Telecaller',shoot:'Shoot team',editing:'Editing team',graphics:'Graphics team'};
+const ROLE_KIND={shoot:'shoot',editing:'video',graphics:'graphic',caller:'none'};
 /* login lasts while the tab is open; closing the browser asks for the PIN again */
 const store={get:()=>{try{return sessionStorage.getItem('wp_t')}catch{return null}},set:v=>{try{v?sessionStorage.setItem('wp_t',v):sessionStorage.removeItem('wp_t')}catch{}}};
-let token=null,S=null,tab='',day='',mine=true,listDone={},gfilter='All',busy=false;
+let token=null,S=null,tab='',day='',mine=true,listDone={},gfilter='All',busy=false,stamp='',R={},lday='',lmonth=false,M=null,rday='';
 
 /* ---------- server ---------- */
 async function rpc(fn,args={}){
@@ -153,9 +168,17 @@ async function load(){
   const t=token,d=await rpc('wp_state',{p_token:t});
   if(t!==token)return;
   const first=!S,old=S?.today;S=d;
-  if(first||day===old)day=d.today;
-  if(first)tab=boss()?'board':'work';
+  if(first||day===old)day=d.today;if(first||lday===old)lday=d.today;if(first||rday===old)rday=d.today;
+  if(first)tab=S.me.role==='meta'||S.me.role==='caller'?(v2()?'report':'board'):boss()?'board':'work';
   say('');render();
+  if(v2()){stamp=await rpc('wp_tick',{p_token:t});for(const k of Object.keys(R))R[k].old=true;needDay();if(tab==='leads'&&lmonth)loadMonth()}
+}
+const v2=()=>S.v>=2;
+const dayFor=()=>!v2()?'':tab==='board'&&['admin','head','manager'].includes(S.me.role)?day:tab==='leads'&&!lmonth?lday:tab==='report'?rday:'';
+async function needDay(){
+  const t=token,d=dayFor();
+  if(!d||(R[d]&&!R[d].old))return;
+  try{const x=await rpc('wp_day',{p_token:t,p_day:d});if(t===token){R[d]=x;render()}}catch(e){if(token)say(e.message)}
 }
 const refresh=()=>load().catch(e=>{if(token)say(e.message)});
 
@@ -177,7 +200,7 @@ $('lf').onsubmit=async e=>{
 async function open_(){await load();$('lp').value='';$('login').classList.add('hide');$('app').classList.remove('hide')}
 function logout(expired){
   if(!expired&&token)rpc('wp_logout',{p_token:token}).catch(()=>{});
-  token=null;S=null;store.set(null);if($('dlg').open)$('dlg').close();
+  token=null;S=null;R={};M=null;lmonth=false;store.set(null);if($('dlg').open)$('dlg').close();
   $('app').classList.add('hide');$('login').classList.remove('hide');$('le').textContent=expired?'Please log in again.':'';names();
 }
 $('out').onclick=()=>logout();
@@ -196,7 +219,9 @@ const link=(u,t)=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blan
 const open=j=>j.status!=='Done';
 const late=j=>open(j)&&j.work_date&&j.work_date<S.today;
 const since=j=>j.shoot_date||dayOf(j.created_at);
-const editList=(d)=>S.jobs.filter(j=>j.kind==='video'&&open(j)!==d).sort((a,b)=>d?(b.done_at||'').localeCompare(a.done_at||''):since(a).localeCompare(since(b))||a.created_at.localeCompare(b.created_at));
+const chg=j=>open(j)&&!!j.changes;
+const chgList=k=>S.jobs.filter(j=>j.kind===k&&chg(j)).sort((a,b)=>(a.work_date||'').localeCompare(b.work_date||''));
+const editList=(d)=>S.jobs.filter(j=>j.kind==='video'&&open(j)!==d&&!chg(j)).sort((a,b)=>d?(b.done_at||'').localeCompare(a.done_at||''):since(a).localeCompare(since(b))||a.created_at.localeCompare(b.created_at));
 const upList=(k,d)=>S.jobs.filter(j=>j.kind===k&&!open(j)&&!!j.uploaded_at===d).sort((a,b)=>d?b.uploaded_at.localeCompare(a.uploaded_at):a.done_at.localeCompare(b.done_at));
 const byDue=(a,b)=>(a.work_date||'9').localeCompare(b.work_date||'9')||(a.at_time||'99').localeCompare(b.at_time||'99')||a.created_at.localeCompare(b.created_at);
 
@@ -204,12 +229,15 @@ const byDue=(a,b)=>(a.work_date||'9').localeCompare(b.work_date||'9')||(a.at_tim
 function render(){
   $('who').textContent=`${S.me.name} · ${TEAM[S.me.role]}`;
   $('new').classList.toggle('hide',!boss());
-  const free=editList(false).length;
-  const tabs=boss()?[['board','Daily work'],['edit','Editing list',free],['vup','Video uploading',upList('video',false).length],['gup','Graphics uploading',upList('graphic',false).length],...(sir()?[['team','Team']]:[])]
-    :S.me.role==='editing'?[['work','My work'],['edit','Editing list',free]]:[['work','My work']];
+  const free=editList(false).length,rp=v2()?[['report','My report']]:[],ld=v2()?[['leads',S.me.role==='caller'?'Leads match':'Leads & ads']]:[],me=S.me.role;
+  const tabs=me==='caller'?[...rp,...ld]:boss()?[...(me==='meta'?[...rp,...ld]:[]),['board','Daily work'],...(sir()?ld:[]),...(['head','manager'].includes(me)?rp:[]),['edit','Editing list',free],['vup','Video uploading',upList('video',false).length],['gup','Graphics uploading',upList('graphic',false).length],...(sir()?[['team',v2()?'Team & projects':'Team']]:[])]
+    :me==='editing'?[['work','My work'],['edit','Editing list',free],...rp]:[['work','My work'],...rp];
   $('nav').innerHTML=tabs.map(([k,l,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}" ${k===tab?'aria-current="page"':''}>${l}${n!=null?`<b>${n}</b>`:''}</button>`).join('');
-  $('view').innerHTML={board,work,edit:editView,vup:()=>upView('video'),gup:()=>upView('graphic'),team:teamView}[tab]();
+  const op=[...document.querySelectorAll('#view details[open]')].map(x=>x.id);
+  $('view').innerHTML={board,work,edit:editView,vup:()=>upView('video'),gup:()=>upView('graphic'),team:teamView,report:reportView,leads:leadsView}[tab]();
+  op.forEach(i=>i&&$(i)&&($(i).open=true));
 }
+const canUndo=()=>sir()||!v2();
 function card(j){
   const b=boss(),st=j.status,mineTeam=!b&&ROLE_KIND[S.me.role]===j.kind;
   const sub=[j.kind==='graphic'?j.gtype:'',j.at_time?time(j.at_time):'',j.place].filter(Boolean).join(' · ');
@@ -220,54 +248,163 @@ function card(j){
   ${j.problem?`<p class="note">Problem: ${esc(j.problem)}</p>`:''}
   ${j.kind==='video'&&(j.shoot_date||j.raw_link)?`<div class="meta">${j.shoot_date?'Shot on '+fmt(j.shoot_date)+(j.shoot_by?' by '+esc(j.shoot_by):''):''}${j.raw_link?' · '+link(j.raw_link,'Open footage'):''}</div>`:''}
   <div class="meta">${j.assignee?esc(nm(j.assignee)):'Anyone in the team'}${j.created_by?' · given by '+esc(j.created_by):''}</div>
-  <div class="tags"><span class="tag ${st.split(' ')[0]}">${st}</span>${late(j)?`<span class="tag late">Late · was ${fmt(j.work_date)}</span>`:''}${j.uploaded_at?'<span class="tag up">Uploaded</span>':''}</div>
+  <div class="tags"><span class="tag ${chg(j)?'Problem':st.split(' ')[0]}">${chg(j)?'In changes'+(st==='Pending'?'':' · '+st):st}</span>${late(j)?`<span class="tag late">Late · was ${fmt(j.work_date)}</span>`:''}${j.uploaded_at?'<span class="tag up">Uploaded</span>':''}</div>
   <div class="row">${open(j)?(mineTeam?`${st!=='In Progress'?`<button data-a="start" data-id="${j.id}">Start</button>`:''}<button class="done" data-a="done" data-id="${j.id}">Done</button><button data-a="problem" data-id="${j.id}">Problem</button>`
-     :`<button data-a="open" data-id="${j.id}">Edit</button><button data-a="done" data-id="${j.id}">Mark done</button>`)
-     :(j.uploaded_at?'':`<button data-a="undo" data-id="${j.id}">Undo done</button>`)}</div></article>`;
+     :`${sir()||!v2()?`<button data-a="open" data-id="${j.id}">Edit</button>`:''}<button data-a="done" data-id="${j.id}">Mark done</button>`)
+     :(j.uploaded_at||!canUndo()?'':`<button data-a="undo" data-id="${j.id}">Undo done</button>`)}</div></article>`;
 }
 function board(){
   const start=plus(S.today,-1),wk=[0,1,2,3,4,5,6].map(i=>plus(start,i));
   if(!wk.includes(day))wk.splice(0,7,...[-3,-2,-1,0,1,2,3].map(i=>plus(day,i)));
   const on=d=>S.jobs.filter(j=>j.work_date===d||(d===S.today&&late(j)));
   const L=on(day).sort(byDue);
-  return `<div class="head"><div><h2>${day===S.today||day===plus(S.today,1)?rel(day)+', ':''}${fmt(day,{weekday:'long',day:'numeric',month:'long'})}</h2><p>${L.filter(j=>!open(j)).length} of ${L.length} tasks done</p></div>
-  <input type="date" id="pick" aria-label="Go to date" value="${day}" style="width:auto"></div>
+  return `${alertBar()}<div class="head"><div><h2>${day===S.today||day===plus(S.today,1)?rel(day)+', ':''}${fmt(day,{weekday:'long',day:'numeric',month:'long'})}</h2><p>${L.filter(j=>!open(j)).length} of ${L.length} tasks done</p></div>
+  <div class="row">${dayFor()?'<button data-jump="1">Team report ↓</button>':''}<input type="date" id="pick" aria-label="Go to date" value="${day}" style="width:auto"></div></div>
   <div class="week">${wk.map(d=>{const l=on(d);return `<button data-day="${d}" class="${d===day?'on':''}">${rel(d).replace(',','')}<span>${l.filter(j=>!open(j)).length}/${l.length} done</span></button>`}).join('')}</div>
-  <div class="cols">${Object.keys(KIND).map(k=>{const l=L.filter(j=>j.kind===k);return `<section><h3>${KIND[k]} <span>${l.length}</span></h3>${l.map(card).join('')||`<div class="empty">No ${KIND[k].toLowerCase()} work for this day.</div>`}</section>`}).join('')}</div>`;
+  <div class="cols">${Object.keys(KIND).map(k=>{const l=L.filter(j=>j.kind===k);return `<section><h3>${KIND[k]} <span>${l.length}</span></h3>${l.map(card).join('')||`<div class="empty">No ${KIND[k].toLowerCase()} work for this day.</div>`}</section>`}).join('')}</div>${teamReport()}`;
 }
 function work(){
   const k=ROLE_KIND[S.me.role],T=S.today,tm=plus(T,1);
-  const l=S.jobs.filter(j=>j.kind===k&&j.work_date&&(!mine||!j.assignee||j.assignee===S.me.id)).sort(byDue),o=l.filter(open);
+  const l=S.jobs.filter(j=>j.kind===k&&j.work_date&&(!mine||!j.assignee||j.assignee===S.me.id)).sort(byDue),ch=l.filter(chg),o=l.filter(j=>open(j)&&!chg(j));
   const G=[['Today',o.filter(j=>j.work_date<=T)],['Tomorrow',o.filter(j=>j.work_date===tm)],['Coming up',o.filter(j=>j.work_date>tm)],['Finished in the last 7 days',l.filter(j=>!open(j)&&dayOf(j.done_at)>plus(T,-7)).sort((a,b)=>b.done_at.localeCompare(a.done_at))]];
   return `<div class="head"><div><h2>${mine?'My work':'Whole team'}</h2><p>${fmt(T,{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div class="seg"><button data-mine="1" class="${mine?'on':''}">My work</button><button data-mine="" class="${mine?'':'on'}">Whole team</button></div></div>
+  ${ch.length?`<section class="grp"><h3>In changes <span>${ch.length}</span></h3><div class="cards">${ch.map(card).join('')}</div></section>`:''}
   ${G.map(([t,x],i)=>i>1&&!x.length?'':`<section class="grp"><h3>${t}${i===2?'':` <span>${x.length}</span>`}</h3>${x.length?`<div class="cards">${x.map(j=>i===2?card(j).replace('<div class="tags">',`<div class="tags"><span class="tag">${rel(j.work_date)}</span>`):card(j)).join('')}</div>`:`<div class="empty">${i?'Nothing planned for tomorrow yet.':'No work left for today.'}</div>`}</section>`).join('')}`;
 }
 const table=(cols,rows)=>`<div class="tbl"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td data-l="${cols[i]}" class="${cols[i]==='No.'?'no':cols[i]===''?'x':v===''?'nil':''}"><div>${v}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const top_=(key,title,sub,a,b,extra='')=>`<div class="head"><div><h2>${title}</h2><p>${sub}</p></div><div class="row">${extra}<div class="seg"><button data-ld="${key}" class="${listDone[key]?'':'on'}">${a}</button><button data-ld="${key}" data-v="1" class="${listDone[key]?'on':''}">${b}</button></div>${boss()?`<button data-x="${key}">Download Excel</button>`:''}</div></div>`;
+const top_=(key,title,sub,a,b,extra='',kind)=>`<div class="head"><div><h2>${title}</h2><p>${sub}</p></div><div class="row">${extra}<div class="seg"><button data-ld="${key}" class="${listDone[key]?'':'on'}">${a}</button>${kind?`<button data-ld="${key}" data-v="c" class="${listDone[key]==='c'?'on':''}">In changes (${chgList(kind).length})</button>`:''}<button data-ld="${key}" data-v="1" class="${listDone[key]==='1'?'on':''}">${b}</button></div>${boss()?`<button data-x="${key}">Download Excel</button>`:''}</div></div>`;
+function changesTable(k){
+  const l=chgList(k);
+  return l.length?table(['No.','Client / project',k==='video'?'Video':'Graphic','First made on',k==='video'?'Editor':'Made by','Change needed','Status',''],l.map((j,i)=>[i+1,`<b>${esc(j.client)}</b>`,esc(j.title)+(j.final_link?`<div class="meta">${link(j.final_link,'Open last file')}</div>`:''),`<span class="nw">${fmt(dayOf(j.made_at))||'–'}</span>`,esc(nm(j.assignee))||'–',`<span class="bad">${esc(j.changes)}</span>${j.problem?`<div class="meta bad">Problem: ${esc(j.problem)}</div>`:''}`,`<span class="tag ${j.status.split(' ')[0]}">${j.status}</span>`,
+    !boss()&&j.kind===ROLE_KIND[S.me.role]?`<button class="done nw" data-a="done" data-id="${j.id}">Change done</button>`:canUndo()?`<button data-a="open" data-id="${j.id}">Edit</button>`:''])):`<div class="empty">Nothing in changes. When Muskan or Deep Sir sends finished work back, it stays here until the change is done.</div>`;
+}
 function editView(){
+  if(listDone.edit==='c')return top_('edit','Editing list','Made once, now in changes.','To edit','Edited','','video')+changesTable('video');
   const d=!!listDone.edit,l=editList(d);
-  return top_('edit','Editing list',d?'Finished edits, newest first (last 45 days)':'Oldest shoot is on top. Edit that one first.','To edit','Edited')+(l.length?table(d?['No.','Client / project','Video','Shoot date','Edited on','Edited by','File','']:['No.','Client / project','Video','Shoot date','Waiting','Editor','Edit date','Status',''],l.map((j,i)=>{
+  return top_('edit','Editing list',d?'Finished edits, newest first (last 45 days)':'Oldest shoot is on top. Edit that one first.','To edit','Edited','','video')+(l.length?table(d?['No.','Client / project','Video','Shoot date','Edited on','Edited by','File','']:['No.','Client / project','Video','Shoot date','Waiting','Editor','Edit date','Status',''],l.map((j,i)=>{
     const c=[i+1,`<b>${esc(j.client)}</b>`,esc(j.title)+(j.remarks?`<div class="meta">${esc(j.remarks)}</div>`:'')+(j.changes?`<div class="meta bad">Change needed: ${esc(j.changes)}</div>`:'')+(j.problem?`<div class="meta bad">Problem: ${esc(j.problem)}</div>`:'')+(!d&&j.raw_link?`<div class="meta">${link(j.raw_link,'Open footage')}</div>`:''),`<span class="nw">${fmt(j.shoot_date)||'–'}</span>`];
-    if(d)return [...c,`<span class="nw">${fmt(dayOf(j.done_at))}</span>`,esc(j.done_by),j.final_link?link(j.final_link,'Open'):'',j.uploaded_at?'<span class="tag up">Uploaded</span>':`<button data-a="undo" data-id="${j.id}">Undo</button>`];
+    if(d)return [...c,`<span class="nw">${fmt(dayOf(j.done_at))}</span>`,esc(j.done_by),j.final_link?link(j.final_link,'Open'):'',j.uploaded_at?'<span class="tag up">Uploaded</span>':canUndo()?`<button data-a="undo" data-id="${j.id}">Undo</button>`:''];
     const w=Math.max(0,days(since(j),S.today));
     return [...c,`<span class="nw ${w>3?'bad':''}">${w} day${w===1?'':'s'}</span>`,j.assignee?esc(nm(j.assignee)):'<span class="bad nw">Not assigned</span>',`<span class="nw">${j.work_date?rel(j.work_date):'–'}</span>`,`<span class="tag ${j.status.split(' ')[0]}">${j.status}</span>`,
-      boss()?`<button data-a="open" data-id="${j.id}" class="${j.work_date?'':'go'}">${j.work_date?'Edit':'Assign'}</button>`:j.assignee===S.me.id?`<button class="done" data-a="done" data-id="${j.id}">Done</button>`:`<button class="nw" data-a="start" data-id="${j.id}">Take this</button>`];
+      boss()?(j.work_date&&!canUndo())?'':`<button data-a="open" data-id="${j.id}" class="${j.work_date?'':'go'}">${j.work_date?'Edit':'Assign'}</button>`:j.assignee===S.me.id?`<button class="done" data-a="done" data-id="${j.id}">Done</button>`:`<button class="nw" data-a="start" data-id="${j.id}">Take this</button>`];
   })):`<div class="empty">${d?'No finished edits yet.':'No videos waiting. When a shoot is marked done, it appears here by itself.'}</div>`);
 }
 function upView(k){
   const key=k==='video'?'vup':'gup',g=k==='graphic',d=!!listDone[key];
+  if(g&&listDone[key]==='c')return top_(key,'Graphics uploading','Made once, now in changes.','To upload','Uploaded','',k)+changesTable(k);
   let l=upList(k,d);if(g&&gfilter!=='All')l=l.filter(j=>j.gtype===gfilter);
   const f=g?`<div class="seg">${['All','Post','Campaign'].map(x=>`<button data-gf="${x}" class="${x===gfilter?'on':''}">${x}</button>`).join('')}</div>`:'';
   const cols=['No.','Client / project',g?'Graphic':'Video',g?'Type':'Shoot date',g?'Made on':'Edited on',g?'Made by':'Editor','File',...(d?['Uploaded on','Uploaded by','Platform']:[]),''];
-  return top_(key,g?'Graphics uploading':'Video uploading',d?'Already uploaded, newest first (last 45 days)':'Finished and ready to upload. Oldest first.','To upload','Uploaded',f)+(l.length?table(cols,l.map((j,i)=>[i+1,`<b>${esc(j.client)}</b>`,esc(j.title)+(j.remarks?`<div class="meta">${esc(j.remarks)}</div>`:'')+(j.done_note?`<div class="meta">Note: ${esc(j.done_note)}</div>`:''),g?`<span class="tag">${esc(j.gtype)}</span>`:`<span class="nw">${fmt(j.shoot_date)||'–'}</span>`,`<span class="nw">${fmt(dayOf(j.done_at))}</span>`,esc(j.done_by),j.final_link?link(j.final_link,'Open'):'–',
-    ...(d?[`<span class="nw">${fmt(dayOf(j.uploaded_at))}</span>`,esc(j.uploaded_by),esc(j.platform)||'–',`<button data-a="unupload" data-id="${j.id}">Undo</button>`]
+  return top_(key,g?'Graphics uploading':'Video uploading',d?'Already uploaded, newest first (last 45 days)':'Finished and ready to upload. Oldest first.','To upload','Uploaded',f,g?k:'')+(l.length?table(cols,l.map((j,i)=>[i+1,`<b>${esc(j.client)}</b>`,esc(j.title)+(j.remarks?`<div class="meta">${esc(j.remarks)}</div>`:'')+(j.done_note?`<div class="meta">Note: ${esc(j.done_note)}</div>`:''),g?`<span class="tag">${esc(j.gtype)}</span>`:`<span class="nw">${fmt(j.shoot_date)||'–'}</span>`,`<span class="nw">${fmt(dayOf(j.done_at))}</span>`,esc(j.done_by),j.final_link?link(j.final_link,'Open'):'–',
+    ...(d?[`<span class="nw">${fmt(dayOf(j.uploaded_at))}</span>`,esc(j.uploaded_by),esc(j.platform)||'–',canUndo()?`<button data-a="unupload" data-id="${j.id}">Undo</button>`:'']
     :[`<div class="row"><button class="done nw" data-a="uploaded" data-id="${j.id}">Mark uploaded</button>${head()?`<button class="nw" data-a="changes" data-id="${j.id}">Send back</button>`:''}</div>`])])):`<div class="empty">${d?'Nothing uploaded yet.':`Nothing waiting. When ${g?'a designer':'an editor'} presses Done, it appears here by itself.`}</div>`);
 }
 function teamView(){
   return `<div class="head"><div><h2>Team</h2><p>Each person logs in with their name and PIN, and sees only their team's work.</p></div><button class="go" data-t="add">+ Add person</button></div>`+
-  table(['Name','Team','Login',''],S.staff.map(p=>[`<b>${esc(p.name)}</b>`,TEAM[p.role],p.active?'On':'<span class="bad">Off</span>',`<div class="row"><button data-t="pin" data-id="${p.id}">New PIN</button>${p.id===S.me.id?'':`<button data-t="active" data-id="${p.id}">${p.active?'Turn off':'Turn on'}</button>`}</div>`]));
+  table(['Name','Team','Login',''],S.staff.map(p=>[`<b>${esc(p.name)}</b>`,TEAM[p.role],p.active?'On':'<span class="bad">Off</span>',`<div class="row"><button data-t="pin" data-id="${p.id}">New PIN</button>${p.id===S.me.id?'':`<button data-t="active" data-id="${p.id}">${p.active?'Turn off':'Turn on'}</button>`}</div>`]))+
+  (v2()?`<div class="sec"><div class="head"><div><h2>Projects</h2><p>The Meta expert and telecallers fill leads for every project that is on.</p></div><button class="go" data-p="add">+ Add project</button></div>${table(['Project','Ads running',''],S.projects.map(p=>[`<b>${esc(p.name)}</b>`,p.active?'On':'<span class="bad">Off</span>',`<div class="row"><button data-p="rename" data-id="${p.id}">Rename</button><button data-p="active" data-id="${p.id}">${p.active?'Turn off':'Turn on'}</button></div>`]))}</div>`:'');
 }
+
+/* ---------- reports ---------- */
+const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const clock=ts=>new Date(ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
+const pn=id=>S.projects.find(p=>p.id===id)?.name||'Removed project';
+const sum=(l,k)=>l.reduce((a,x)=>a+Number(x[k]||0),0);
+const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const live=r=>r&&!r.is_open&&!r.is_leave;
+const dnav=(id,d)=>`<div class="dn"><button data-dn="${id}" data-v="${plus(d,-1)}" aria-label="Previous day">‹</button><input type="date" id="${id}" aria-label="Date" value="${d}" max="${S.today}"><button data-dn="${id}" data-v="${plus(d,1)}" aria-label="Next day" ${d>=S.today?'disabled':''}>›</button></div>`;
+const alertBar=()=>{if(!sir()||!R[day])return '';const e=R[day].leads.filter(l=>l.state==='error');return e.length?`<div class="alert" role="alert">Leads do not match in ${pl(e.length,'project')}: ${e.map(l=>esc(l.project)).join(', ')}<button data-go="${day}">Check</button></div>`:''};
+function workLine(p){
+  const d=p.done||[],c=d.filter(x=>x.change).length,n=d.filter(x=>!x.change),r=p.report,o=[];
+  if(p.role==='shoot'){o.push(pl(d.length,'shoot'),pl(sum(d,'n'),'video')+' shot')}
+  if(p.role==='editing')o.push(pl(n.length,'video')+' edited',pl(c,'change')+' done');
+  if(p.role==='graphics')o.push(pl(n.filter(x=>x.gtype==='Post').length,'post'),pl(n.filter(x=>x.gtype==='Campaign').length,'campaign'),pl(c,'change')+' done');
+  if(live(r)&&p.role==='meta')o.push(pl(sum(r.items,'leads'),'lead'),rs(sum(r.items,'spend'))+' spent');
+  if(live(r)&&p.role==='caller')o.push(pl(sum(r.items,'leads'),'lead'),pl(sum(r.items,'visits'),'visit'));
+  if(['head','manager'].includes(p.role))o.push(...(live(r)?[pl(r.items.length,'work entry').replace('entrys','entries')]:[]));
+  if(p.uploads.length)o.push(pl(p.uploads.length,'upload'));
+  return o.join(' · ')||'–';
+}
+function detail(p){
+  const r=p.report,li=[];
+  p.done.forEach(x=>li.push(`<b>${esc(x.client)}</b> · ${esc(x.title)}${x.gtype?' · '+x.gtype:''}${x.change?' · change done':''}${x.kind==='shoot'?` · ${pl(x.n,'video')}`:''}`));
+  if(live(r))r.items.forEach(i=>li.push(i.project_id?`<b>${esc(pn(i.project_id))}</b> · ${pl(i.leads,'lead')}${'spend' in i?` · ${rs(i.spend)}${i.status?' · '+esc(i.status):''}`:` · ${pl(i.visits,'visit')}`}${i.note?' · '+esc(i.note):''}`:`${i.client?`<b>${esc(i.client)}</b> · `:''}${esc(i.text)}`));
+  p.uploads.forEach(x=>li.push(`<b>${esc(x.client)}</b> · ${esc(x.title)} · uploaded${x.platform?' on '+esc(x.platform):''}`));
+  return (li.length?`<ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul>`:'')+(live(r)&&r.note?`<p class="meta"><b>Note:</b> ${esc(r.note)}</p>`:'');
+}
+const chgDetail=p=>p.in_changes.length?`<details id="c${p.id}"><summary>${p.in_changes.length}</summary><ul>${p.in_changes.map(x=>`<li><b>${esc(x.client)}</b> · ${esc(x.title)}: ${esc(x.changes)}</li>`).join('')}</ul></details>`:'0';
+const eod=(p,d)=>{const r=p.report;return r?.is_leave?'<span class="tag">On leave</span>':live(r)?`<span class="tag Done">Submitted</span><div class="meta">${dayOf(r.submitted_at)>d?fmt(dayOf(r.submitted_at))+', ':''}${clock(r.submitted_at)}${r.edited_by?' · changed by Deep Sir':''}</div>`:`<span class="tag ${d<S.today?'Problem':'In'}">${r?.is_open?'Opened again':d<S.today?'Not submitted':'Waiting'}</span>`};
+function teamReport(){
+  if(!dayFor())return '';
+  const x=R[day];if(day>S.today)return '';
+  if(!x)return `<div class="sec" id="tr"><h2>Team report</h2><p class="meta">Loading…</p></div>`;
+  const P=x.people,ok=P.filter(p=>p.report&&!p.report.is_open).length,prod=p=>ROLE_KIND[p.role]&&p.role!=='caller',now=day===S.today;
+  return `<div class="sec" id="tr"><div class="head"><div><h2>Team report</h2><p>${rel(day)} · ${ok} of ${P.length} people have reported</p></div></div>
+  ${table(['Name','Team','Work done',...(now?['In changes','Left for today']:[]),'Day-end report',...(sir()?['']:[])],P.map(p=>{const t=detail(p),r=p.report;return [`<b class="nw">${esc(p.name)}</b>`,TEAM[p.role],workLine(p)+(t?`<details id="d${p.id}"><summary>See work</summary>${t}</details>`:''),...(now?[prod(p)?chgDetail(p):'',prod(p)?p.pending:'']:[]),eod(p,day),
+    ...(sir()?[`<div class="row">${r?.is_leave?`<button class="nw" data-r="noleave" data-id="${p.id}">Not on leave</button>`:live(r)?`<button data-r="edit" data-id="${p.id}">Edit</button><button data-r="reopen" data-id="${p.id}">Reopen</button>`:`<button data-r="edit" data-id="${p.id}">Fill</button><button data-r="leave" data-id="${p.id}">Leave</button>`}</div>`]:[])]}))}</div>`;
+}
+function reportView(){
+  const x=R[rday],yes=plus(S.today,-1);
+  const h=`<div class="head"><div><h2>My report</h2><p>${fmt(rday,{weekday:'long',day:'numeric',month:'long'})}</p></div><div class="row"><div class="seg"><button data-rd="${yes}" class="${rday===yes?'on':''}">Yesterday</button><button data-rd="${S.today}" class="${rday===S.today?'on':''}">Today</button></div></div></div>`;
+  if(!x)return h+'<div class="empty">Loading…</div>';
+  const p=x.people.find(q=>q.id===S.me.id);if(!p)return h+'<div class="empty">No report needed.</div>';
+  const r=p.report,d=detail(p);
+  return h+`<div class="box"><h3>${workLine(p)==='–'?'No work recorded yet':workLine(p)}</h3>${d}
+  ${p.in_changes.length?`<p class="note" style="margin-top:12px">In changes: ${p.in_changes.map(c=>esc(c.client+' · '+c.title)).join(', ')}</p>`:''}
+  <div style="margin-top:14px">${eod(p,rday)}</div>
+  ${r&&!r.is_open?(r.is_leave?'':'<p class="meta">Only Deep Sir can change a submitted report.</p>'):`<button class="go" data-r="mine">${rday===S.today?"Submit today's report":"Submit yesterday's report"}</button>`}</div>`;
+}
+const stateTag=l=>l.state==='match'?'<span class="tag Done">Match</span>':l.state==='waiting'?`<span class="tag In" style="white-space:normal">Waiting: ${esc(l.waiting)}</span>`:(n=>`<span class="tag Problem">Error: ${n>0?'+':'−'}${Math.abs(n)}</span><div class="meta bad">Telecallers have ${pl(Math.abs(n),'lead')} ${n>0?'more':'less'}</div>`)(l.caller_leads-l.meta_leads);
+function leadsView(){
+  const c=S.me.role==='caller',title=c?'Leads match':'Leads & ads';
+  const seg=c?'':`<div class="seg"><button data-lm="" class="${lmonth?'':'on'}">Day</button><button data-lm="1" class="${lmonth?'on':''}">Month</button></div>`;
+  if(lmonth)return monthView(title,seg);
+  const h=`<div class="head"><div><h2>${title}</h2><p>${fmt(lday,{weekday:'long',day:'numeric',month:'long'})} · Meta leads against telecaller leads</p></div><div class="row">${seg}${dnav('ldate',lday)}</div></div>`,x=R[lday];
+  if(!x)return h+'<div class="empty">Loading…</div>';
+  if(!x.leads_open)return h+'<div class="empty">Submit your own report for this day first. Then you can see if the leads match.</div>';
+  if(!x.leads.length)return h+'<div class="empty">No projects yet. Deep Sir can add them in Team & projects.</div>';
+  const O={error:0,waiting:1,match:2},L=[...x.leads].sort((a,b)=>O[a.state]-O[b.state]||(b.meta_leads+b.caller_leads)-(a.meta_leads+a.caller_leads)),ml=sum(L,'meta_leads'),sp=sum(L,'spend'),e=L.filter(l=>l.state==='error').length;
+  return h+`<div class="kpi"><div><b>${ml}</b>Meta leads</div><div><b>${sum(L,'caller_leads')}</b>Telecaller leads</div><div><b>${sum(L,'visits')}</b>Site visits</div>${c?'':`<div><b>${rs(sp)}</b>Ad spend</div><div><b>${ml?rs(Math.round(sp/ml)):'–'}</b>Cost per lead</div>`}<div><b class="${e?'bad':''}">${e}</b>Projects with error</div></div>`+
+  table(['Project','Meta leads','Telecaller leads','Result','Site visits',...(c?[]:['Ad spend','Cost per lead','Ad status'])],L.map(l=>[`<b>${esc(l.project)}</b>`,l.meta_leads,`${l.caller_leads}${l.callers.length?`<div class="meta">${l.callers.map(q=>`${esc(q.name)} ${q.leads}`).join(', ')}</div>${l.callers.filter(q=>q.note).map(q=>`<div class="meta">${esc(q.name)}: ${esc(q.note)}</div>`).join('')}`:''}`,stateTag(l),l.visits,...(c?[]:[`<span class="nw">${rs(l.spend)}</span>`,l.meta_leads?rs(Math.round(l.spend/l.meta_leads)):'–',(esc(l.ad_status)||'–')+(l.meta_note?`<div class="meta">${esc(l.meta_note)}</div>`:'')])]));
+}
+function monthView(title,seg){
+  const m=lday.slice(0,7),h=`<div class="head"><div><h2>${title}</h2><p>${fmt(lday,{month:'long',year:'numeric'})}</p></div><div class="row">${seg}<input type="month" id="lmon" aria-label="Month" value="${m}" max="${S.today.slice(0,7)}" style="width:auto">${M?.m===m?'<button data-mx="1">Download Excel</button>':''}</div></div>`;
+  if(M?.m!==m)return h+'<div class="empty">Loading…</div>';
+  const g={};M.leads.forEach(l=>{const x=g[l.project]??={ml:0,cl:0,v:0,s:0,e:0};x.ml+=l.meta_leads;x.cl+=l.caller_leads;x.v+=l.visits;x.s+=Number(l.spend||0);if(l.state==='error')x.e++});
+  const G=Object.entries(g).sort((a,b)=>b[1].ml-a[1].ml),t=k=>G.reduce((a,x)=>a+x[1][k],0);
+  if(!G.length)return h+'<div class="empty">No lead reports in this month yet.</div>';
+  return h+`<div class="kpi"><div><b>${t('ml')}</b>Meta leads</div><div><b>${t('v')}</b>Site visits</div><div><b>${rs(t('s'))}</b>Ad spend</div><div><b>${t('ml')?rs(Math.round(t('s')/t('ml'))):'–'}</b>Cost per lead</div><div><b>${t('v')?rs(Math.round(t('s')/t('v'))):'–'}</b>Cost per visit</div></div>`+
+  table(['Project','Meta leads','Telecaller leads','Site visits','Ad spend','Cost per lead','Days with error'],G.map(([n,x])=>[`<b>${esc(n)}</b>`,x.ml,x.cl,x.v,`<span class="nw">${rs(x.s)}</span>`,x.ml?rs(Math.round(x.s/x.ml)):'–',x.e?`<span class="bad">${x.e}</span>`:0]));
+}
+async function loadMonth(){
+  const m=lday.slice(0,7),t=token;
+  try{const x=await rpc('wp_month',{p_token:t,p_month:m+'-01'});if(t===token){M={...x,m};render()}}catch(e){if(token)say(e.message)}
+}
+function reportForm(p,d){
+  const r=p.report&&!p.report.is_leave?p.report:null,it=r?.items||[],who=p.id===S.me.id?null:p.id,role=p.role;
+  const send=(items)=>rpc('wp_report',{p_token:token,p_day:d,p_staff:who,p_action:'submit',p_items:items,p_note:f('rn')}).then(()=>{delete R[d]});
+  const head=`<h2>${who?esc(p.name)+': report':'Day-end report'}</h2><div class="meta">${fmt(d,{weekday:'long',day:'numeric',month:'long'})}${who?'':' · After you submit, only Deep Sir can change it.'}</div>`;
+  const note=(l)=>`<label for="rn">${l} <span class="opt">(optional)</span></label><textarea id="rn">${esc(r?.note)}</textarea>`;
+  const wide=()=>$('dlg').classList.add('wide');
+  if(role==='meta'||role==='caller'){
+    const meta=role==='meta',ps=S.projects.filter(q=>q.active||it.some(i=>i.project_id===q.id));
+    if(!ps.length){ask(head+'<p class="meta">No projects yet. Ask Deep Sir to add them in Team & projects.</p>');return}
+    ask(head+`<p class="meta">${meta?'Leads and spend for each project.':'Only the leads you received and the visits that happened, for each project.'} Leave a box empty if it is zero.</p>`+ps.map((q,i)=>{const x=it.find(y=>y.project_id===q.id)||{};return `<div class="pr" data-pid="${q.id}"><b>${esc(q.name)}</b><div class="two"><div><label for="l${i}">Leads</label><input id="l${i}" type="number" inputmode="numeric" min="0" step="1" value="${x.leads??''}"></div>${meta?`<div><label for="s${i}">Spend (₹)</label><input id="s${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${x.spend??''}"></div>`:`<div><label for="v${i}">Site visits</label><input id="v${i}" type="number" inputmode="numeric" min="0" step="1" value="${x.visits??''}"></div>`}</div>
+      ${meta?`<div class="two"><div><label for="t${i}">Ad status</label><select id="t${i}">${['','Running','Learning','Paused','Problem','Not running'].map(o=>`<option value="${o}" ${o===(x.status||'')?'selected':''}>${o||'Choose'}</option>`).join('')}</select></div><div><label for="n${i}">Remark</label><input id="n${i}" value="${esc(x.note)}"></div></div>`:`<label for="n${i}">Remark</label><input id="n${i}" value="${esc(x.note)}">`}</div>`}).join('')+note('Anything else for Deep Sir'),
+      ()=>{const bad=[...$('df').querySelectorAll('.pr input[type=number]')].find(e=>!e.checkValidity());if(bad){bad.focus();throw Error('Check this number: '+bad.closest('.pr').querySelector('b').textContent)}
+        return send(ps.map((q,i)=>({project_id:q.id,leads:f('l'+i)||'0',note:f('n'+i),...(meta?{spend:f('s'+i)||'0',status:f('t'+i)||(Number(f('s'+i))>0?'Running':'Not running')}:{visits:f('v'+i)||'0'})})))},'Submit report');
+    wide();
+  }else if(role==='head'||role==='manager'){
+    const row=x=>`<div class="pr"><label>Client / project<input class="wc" list="cl2" autocomplete="off" value="${esc(x?.client)}"></label><label>Work done<textarea class="wt">${esc(x?.text)}</textarea></label></div>`;
+    ask(head+`<datalist id="cl2">${[...new Set([...S.projects.map(q=>q.name),...S.jobs.map(q=>q.client)])].sort().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><div id="rows">${(it.length?it:[null]).map(row).join('')}</div><button type="button" id="more" style="margin-top:12px">+ Add more work</button>`+note('Pending work or problem'),
+      ()=>send([...document.querySelectorAll('#rows .pr')].map(e=>({client:e.querySelector('.wc').value,text:e.querySelector('.wt').value}))),'Submit report');
+    $('more').onclick=()=>{$('rows').insertAdjacentHTML('beforeend',row());$('rows').lastElementChild.querySelector('input').focus()};wide();
+  }else ask(head+`<p style="margin-top:14px;font-weight:700;font-size:18px">${workLine(p)}</p>${detail({...p,report:null})}<p class="meta">This is counted from the tasks marked Done. If something is missing, mark that task Done first.</p>`+note('Pending work or problem'),()=>send([]),'Submit report');
+}
+const projForm=(a,p)=>{const run=x=>rpc('wp_project',{p_token:token,p_action:a,p:x});
+  if(a==='active')ask(`<h2>${p.active?'Turn off':'Turn on'} ${esc(p.name)}?</h2><p class="meta">Old reports stay saved.</p>`,()=>run({id:p.id}),p.active?'Turn off':'Turn on');
+  else ask(`<h2>${a==='add'?'Add project':'Rename project'}</h2><label for="pj">Project name</label><input id="pj" autocomplete="off" value="${esc(p?.name)}">`,()=>run({id:p?.id,name:f('pj')}),a==='add'?'Add':'Save')};
 
 /* ---------- dialogs ---------- */
 function ask(html,save,label='Save',cls='go',extra=''){
@@ -277,7 +414,7 @@ function ask(html,save,label='Save',cls='go',extra=''){
     try{const keep=await save();if(!keep)$('dlg').close();refresh()}catch(x){if($('de'))$('de').textContent=x.message;if($('ds'))$('ds').disabled=false}
     busy=false;
   };
-  if(!$('dlg').open)$('dlg').showModal();
+  $('dlg').classList.remove('wide');if(!$('dlg').open)$('dlg').showModal();
 }
 $('df').onclick=e=>{
   if(e.target.closest('[data-close]'))$('dlg').close();
@@ -291,7 +428,7 @@ const act=(id,a,p={})=>rpc('wp_act',{p_token:token,p_id:id,p_action:a,p});
 
 function jobForm(j){
   let k=j?.kind||'shoot';const isNew=!j;j=j||{};
-  const clients=[...new Set(S.jobs.map(x=>x.client))].sort();
+  const clients=[...new Set([...(S.projects||[]).filter(p=>p.active).map(p=>p.name),...S.jobs.map(x=>x.client)])].sort();
   const draw=()=>{
     const keep=isNew&&$('jc')?{client:f('jc'),title:f('jt'),remarks:f('jr'),work_date:f('jd')}:j;
     const ppl=S.staff.filter(p=>(p.active||p.id===j.assignee)&&ROLE_KIND[p.role]===k),lock=!isNew&&j.work_date&&!sir();
@@ -313,7 +450,7 @@ function jobForm(j){
   };draw();
 }
 function doneForm(j){
-  const t=`<h2>${j.kind==='shoot'?'Shoot done':j.kind==='video'?'Editing done':'Graphic done'}</h2><div class="meta">${esc(j.client)} · ${esc(j.title)}</div>`;
+  const t=`<h2>${j.kind==='shoot'?'Shoot done':j.changes?'Change done':j.kind==='video'?'Editing done':'Graphic done'}</h2><div class="meta">${esc(j.client)} · ${esc(j.title)}</div>`;
   if(j.kind==='shoot')ask(t+`<label for="xc">How many videos to edit from this shoot?</label><input id="xc" type="number" inputmode="numeric" min="1" max="30" value="1">
     <label for="xl">Footage link <span class="opt">(Drive link, optional)</span></label><input id="xl" type="url">
     <label for="xt">Note for the editor <span class="opt">(optional)</span></label><textarea id="xt"></textarea><div class="meta">This goes to the Editing list with today's date.</div>`,
@@ -327,7 +464,7 @@ const showPin=r=>{ask(`<h2>PIN for ${esc(r.name)}</h2><div class="pin">${esc(r.p
 function teamForm(a,p){
   const pin=`<label for="tp">PIN <span class="opt">(6 to 8 digits; leave empty to make one automatically)</span></label><input id="tp" inputmode="numeric" maxlength="8" autocomplete="off">`;
   const run=x=>rpc('wp_team',{p_token:token,p_action:a,p:x});
-  if(a==='add')ask(`<h2>Add person</h2><label for="tn">Name</label><input id="tn" autocomplete="off"><label for="tr">Team</label><select id="tr">${['shoot','editing','graphics','manager','head','admin'].map(r=>`<option value="${r}">${r==='admin'?'Sir (full access)':TEAM[r]}</option>`).join('')}</select>${pin}`,async()=>{showPin(await run({name:f('tn'),role:f('tr'),pin:f('tp')}));return true},'Add');
+  if(a==='add')ask(`<h2>Add person</h2><label for="tn">Name</label><input id="tn" autocomplete="off"><label for="tr">Team</label><select id="tr">${['shoot','editing','graphics',...(v2()?['caller','meta']:[]),'manager','head','admin'].map(r=>`<option value="${r}">${r==='admin'?'Full access (like Deep Sir)':r==='head'?'Social media manager (can send changes)':TEAM[r]}</option>`).join('')}</select>${pin}`,async()=>{showPin(await run({name:f('tn'),role:f('tr'),pin:f('tp')}));return true},'Add');
   else if(a==='pin')ask(`<h2>New PIN for ${esc(p.name)}</h2><p class="meta">The old PIN stops working.${p.id===S.me.id?' You will need to log in again.':''}</p>${pin}`,async()=>{showPin(await run({id:p.id,pin:f('tp')}));if(p.id===S.me.id){const r=$('dlg');r.addEventListener('close',()=>logout(true),{once:true})}return true},'Make PIN');
   else ask(`<h2>${p.active?'Turn off':'Turn on'} login for ${esc(p.name)}?</h2><p class="meta">Their old work stays in all the lists.</p>`,()=>run({id:p.id}),p.active?'Turn off':'Turn on');
 }
@@ -345,8 +482,9 @@ async function excel(key,btn){
     const U=j=>{const g=j.kind==='graphic';return {...base(j,g),[g?'Made On':'Edited On']:x(dayOf(j.done_at)),[g?'Made By':'Editor']:j.done_by,'Upload Status':j.uploaded_at?'Uploaded':'Pending','Uploaded On':x(dayOf(j.uploaded_at)),'Uploaded By':j.uploaded_by,Platform:j.platform,Remarks:[j.remarks,j.done_note].filter(Boolean).join(' | '),'File Link':j.final_link}};
     const k=key==='gup'?'graphic':'video';
     const [name,A,B]=key==='edit'?['Editing List',['To Edit',editList(false).map(E)],['Edited',editList(true).map(E)]]:[k==='video'?'Video Uploading':'Graphics Uploading',['To Upload',upList(k,false).map(U)],['Uploaded',upList(k,true).map(U)]];
+    const C=key==='vup'?[]:[['In Changes',chgList(k).map(j=>({...(key==='edit'?E:U)(j),[key==='edit'?'Edited On':'Made On']:x(dayOf(j.made_at)),[key==='edit'?'Editor':'Made By']:nm(j.assignee),...(key==='edit'?{Status:'In changes'}:{'Upload Status':'In changes'}),Remarks:'CHANGE: '+j.changes+(j.remarks?' | '+j.remarks:'')}))]];
     const wb=XLSX.utils.book_new(),hd=Object.keys((key==='edit'?E:U)({kind:k}));
-    for(const [t,rows] of [A,B]){
+    for(const [t,rows] of [A,...C,B]){
       const h=['No.',...hd],ws=XLSX.utils.aoa_to_sheet([h,...rows.map((r,i)=>[i+1,...hd.map(c=>r[c]??null)])]);
       h.forEach((c,ci)=>{if(DT.has(c))rows.forEach((_,ri)=>{const q=ws[XLSX.utils.encode_cell({c:ci,r:ri+1})];if(q)q.z='dd-mmm-yyyy'})});
       ws['!cols']=h.map(c=>({wch:c==='No.'?5:DT.has(c)?13:/Client|Video|Graphic$/.test(c)?28:/Remarks|Link/.test(c)?34:14}));
@@ -358,13 +496,41 @@ async function excel(key,btn){
   if(token)render();
 }
 
+async function monthExcel(btn){
+  btn.disabled=true;btn.textContent='Preparing…';
+  try{
+    await lib();
+    const x=s=>Date.UTC(...s.split('-').map((v,i)=>i===1?v-1:+v))/864e5+25569,wb=XLSX.utils.book_new();
+    const add=(t,h,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet([h,...rows]);if(h[0]==='Date')rows.forEach((_,i)=>{ws[XLSX.utils.encode_cell({c:0,r:i+1})].z='dd-mmm-yyyy'});ws['!cols']=w.map(n=>({wch:n}));ws['!autofilter']={ref:XLSX.utils.encode_range({s:{c:0,r:0},e:{c:h.length-1,r:rows.length}})};XLSX.utils.book_append_sheet(wb,ws,t)};
+    add('Leads',['Date','Project','Meta Leads','Telecaller Leads','Difference','Result','Site Visits','Ad Spend','Cost Per Lead','Ad Status','Telecaller Detail','Meta Remark'],M.leads.map(l=>[x(l.day),l.project,l.meta_leads,l.caller_leads,l.state==='waiting'?null:l.caller_leads-l.meta_leads,{match:'Match',error:'ERROR',waiting:'Waiting: '+l.waiting}[l.state],l.visits,Number(l.spend),l.meta_leads?Math.round(l.spend/l.meta_leads):null,l.ad_status,l.callers.map(c=>`${c.name}: ${c.leads} leads, ${c.visits} visits${c.note?' ('+c.note+')':''}`).join(' | '),l.meta_note]),[13,26,11,16,11,18,11,11,13,11,48,32]);
+    if(sir()){
+      add('Work Done',['Date','Name','Team','Client / Project','Work','Type','Result','Videos Shot','Change Detail'],M.work.map(w=>[x(w.day),w.name,TEAM[w.role]||'',w.client,w.title,w.gtype||KIND[w.kind],w.action==='changes'?'Sent for changes':w.change?'Change done':'Done',w.kind==='shoot'?w.n:null,w.detail]),[13,14,20,26,40,12,17,12,36]);
+      add('Day-end Reports',['Date','Name','Team','Status','Submitted At','Report','Note'],M.reports.map(q=>[x(q.day),q.name,TEAM[q.role]||'',q.is_leave?'On leave':q.is_open?'Opened again':'Submitted',q.is_leave?'':`${fmt(dayOf(q.submitted_at))} ${clock(q.submitted_at)}`,q.items.map(i=>i.project_id?`${pn(i.project_id)}: ${i.leads} leads, ${'spend' in i?'₹'+i.spend:i.visits+' visits'}`:`${i.client?i.client+': ':''}${i.text}`).join(' | '),q.note]),[13,14,20,13,18,70,36]);
+    }
+    XLSX.writeFile(wb,`Lavista Report ${M.m}.xlsx`);say('');
+  }catch(e){if(token)say(e.message)}
+  if(token)render();
+}
+
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('#app button');if(!b||!S)return;const d=b.dataset;
-  if(d.tab){tab=d.tab;render();if(tab!=='team')refresh()}
-  else if(d.day){day=d.day;render()}
+  if(d.tab){tab=d.tab;render();v2()?tick():refresh();needDay();if(tab==='leads'&&lmonth)loadMonth()}
+  else if(d.day){day=d.day;render();needDay()}
+  else if(d.jump)$('tr')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  else if(d.go){lday=d.go;lmonth=false;tab='leads';render();needDay();scrollTo(0,0)}
+  else if(d.rd){rday=d.rd;render();needDay()}
+  else if(d.dn){lday=d.v;render();needDay()}
+  else if('lm' in d){lmonth=!!d.lm;render();lmonth?loadMonth():needDay()}
+  else if(d.mx)monthExcel(b);
+  else if(d.p)projForm(d.p,S.projects.find(p=>p.id===d.id));
+  else if(d.r){
+    const dd=d.r==='mine'?rday:day,p=R[dd]?.people.find(q=>q.id===(d.r==='mine'?S.me.id:d.id));if(!p)return;
+    if(d.r==='mine'||d.r==='edit')reportForm(p,dd);
+    else{b.disabled=true;try{await rpc('wp_report',{p_token:token,p_day:dd,p_staff:p.id,p_action:d.r});R[dd].old=true;await needDay()}catch(x){if(token)say(x.message);b.disabled=false}}
+  }
   else if('mine' in d){mine=!!d.mine;render()}
-  else if(d.ld){listDone[d.ld]=!!d.v;render()}
+  else if(d.ld){listDone[d.ld]=d.v||'';render()}
   else if(d.gf){gfilter=d.gf;render()}
   else if(d.x)excel(d.x,b);
   else if(d.t)teamForm(d.t,S.staff.find(p=>p.id===d.id));
@@ -379,9 +545,15 @@ document.addEventListener('click',async e=>{
   }
 });
 $('new').onclick=()=>jobForm();
-document.addEventListener('change',e=>{if(e.target.id==='pick'&&e.target.value){day=e.target.value;render()}});
-const tick=()=>{if(token&&S&&!$('dlg').open&&!document.hidden&&document.activeElement?.id!=='pick')refresh()};
-setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+document.addEventListener('change',e=>{const t=e.target;if(!t.value)return;if(t.id==='pick'){day=t.value;render();needDay()}else if(t.id==='ldate'){lday=t.value>S.today?S.today:t.value;render();needDay()}else if(t.id==='lmon'){lday=t.value===S.today.slice(0,7)?S.today:t.value+'-01';render();loadMonth()}});
+/* every few seconds: one tiny check; the full data loads only when something changed */
+let ticks=0;
+const tick=async()=>{
+  if(!token||!S||$('dlg').open||document.hidden||['pick','ldate','lmon'].includes(document.activeElement?.id))return;
+  if(!v2()){if(ticks++%4===0)refresh();return}
+  try{const s=await rpc('wp_tick',{p_token:token});if(s!==stamp&&!$('dlg').open)await refresh();else say('')}catch(e){if(token)say(e.message)}
+};
+setInterval(tick,8000);document.addEventListener('visibilitychange',tick);
 
 /* ---------- install as app ---------- */
 let prompt_=null;
