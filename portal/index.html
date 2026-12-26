@@ -126,13 +126,13 @@ dialog h2{font-size:22px;line-height:1.2}
   <label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
   <div class="err" id="le" role="alert"></div>
   <button class="go" id="lb">Log in</button>
-  <button type="button" id="inst" class="hide">Install app</button><p id="insth" class="hide" role="status"></p>
+  <button type="button" id="inst" class="hide">Install app</button>
 </form></div>
 
 <div id="app" class="hide">
 <header><div class="wrap">
   <div class="row"><div><h1>Work Portal</h1><p id="who"></p></div>
-  <div class="row"><button class="go" id="new">+ Assign work</button><button id="out">Log out</button></div></div>
+  <div class="row"><button class="go" id="new">+ Assign work</button><button id="inst2" class="hide">Install app</button><button id="out">Log out</button></div></div>
   <nav id="nav"></nav>
 </div></header>
 <main><div class="wrap"><div id="msg" class="hide" role="alert"></div><div id="view"></div></div></main>
@@ -228,7 +228,7 @@ const byDue=(a,b)=>(a.work_date||'9').localeCompare(b.work_date||'9')||(a.at_tim
 /* ---------- screens ---------- */
 function render(){
   $('who').textContent=`${S.me.name} · ${TEAM[S.me.role]}`;
-  $('new').classList.toggle('hide',!boss());
+  $('new').classList.toggle('hide',!canAssign());
   const free=editList(false).length,rp=v2()?[['report','My report']]:[],ld=v2()?[['leads',S.me.role==='caller'?'Leads match':'Leads & ads']]:[],me=S.me.role;
   const tabs=me==='caller'?[...rp,...ld]:boss()?[...(me==='meta'?[...rp,...ld]:[]),['board','Daily work'],...(sir()?ld:[]),...(['head','manager'].includes(me)?rp:[]),['edit','Editing list',free],['vup','Video uploading',upList('video',false).length],['gup','Graphics uploading',upList('graphic',false).length],...(sir()?[['team',v2()?'Team & projects':'Team']]:[])]
     :me==='editing'?[['work','My work'],['edit','Editing list',free],...rp]:[['work','My work'],...rp];
@@ -237,7 +237,7 @@ function render(){
   $('view').innerHTML={board,work,edit:editView,vup:()=>upView('video'),gup:()=>upView('graphic'),team:teamView,report:reportView,leads:leadsView}[tab]();
   op.forEach(i=>i&&$(i)&&($(i).open=true));
 }
-const canUndo=()=>sir()||!v2();
+const canUndo=()=>sir()||!v2(),canAssign=()=>['admin','head','manager'].includes(S.me.role);
 function card(j){
   const b=boss(),st=j.status,mineTeam=!b&&ROLE_KIND[S.me.role]===j.kind;
   const sub=[j.kind==='graphic'?j.gtype:'',j.at_time?time(j.at_time):'',j.place].filter(Boolean).join(' · ');
@@ -249,7 +249,7 @@ function card(j){
   ${j.kind==='video'&&(j.shoot_date||j.raw_link)?`<div class="meta">${j.shoot_date?'Shot on '+fmt(j.shoot_date)+(j.shoot_by?' by '+esc(j.shoot_by):''):''}${j.raw_link?' · '+link(j.raw_link,'Open footage'):''}</div>`:''}
   <div class="meta">${j.assignee?esc(nm(j.assignee)):'Anyone in the team'}${j.created_by?' · given by '+esc(j.created_by):''}</div>
   <div class="tags"><span class="tag ${chg(j)?'Problem':st.split(' ')[0]}">${chg(j)?'In changes'+(st==='Pending'?'':' · '+st):st}</span>${late(j)?`<span class="tag late">Late · was ${fmt(j.work_date)}</span>`:''}${j.uploaded_at?'<span class="tag up">Uploaded</span>':''}</div>
-  <div class="row">${open(j)?(mineTeam?`${st!=='In Progress'?`<button data-a="start" data-id="${j.id}">Start</button>`:''}<button class="done" data-a="done" data-id="${j.id}">Done</button><button data-a="problem" data-id="${j.id}">Problem</button>`
+  <div class="row">${b&&!canAssign()?'':open(j)?(mineTeam?`${st!=='In Progress'?`<button data-a="start" data-id="${j.id}">Start</button>`:''}<button class="done" data-a="done" data-id="${j.id}">Done</button><button data-a="problem" data-id="${j.id}">Problem</button>`
      :`${sir()||!v2()?`<button data-a="open" data-id="${j.id}">Edit</button>`:''}<button data-a="done" data-id="${j.id}">Mark done</button>`)
      :(j.uploaded_at||!canUndo()?'':`<button data-a="undo" data-id="${j.id}">Undo done</button>`)}</div></article>`;
 }
@@ -287,7 +287,7 @@ function editView(){
     if(d)return [...c,`<span class="nw">${fmt(dayOf(j.done_at))}</span>`,esc(j.done_by),j.final_link?link(j.final_link,'Open'):'',j.uploaded_at?'<span class="tag up">Uploaded</span>':canUndo()?`<button data-a="undo" data-id="${j.id}">Undo</button>`:''];
     const w=Math.max(0,days(since(j),S.today));
     return [...c,`<span class="nw ${w>3?'bad':''}">${w} day${w===1?'':'s'}</span>`,j.assignee?esc(nm(j.assignee)):'<span class="bad nw">Not assigned</span>',`<span class="nw">${j.work_date?rel(j.work_date):'–'}</span>`,`<span class="tag ${j.status.split(' ')[0]}">${j.status}</span>`,
-      boss()?(j.work_date&&!canUndo())?'':`<button data-a="open" data-id="${j.id}" class="${j.work_date?'':'go'}">${j.work_date?'Edit':'Assign'}</button>`:j.assignee===S.me.id?`<button class="done" data-a="done" data-id="${j.id}">Done</button>`:`<button class="nw" data-a="start" data-id="${j.id}">Take this</button>`];
+      boss()?!canAssign()||(j.work_date&&!canUndo())?'':`<button data-a="open" data-id="${j.id}" class="${j.work_date?'':'go'}">${j.work_date?'Edit':'Assign'}</button>`:j.assignee===S.me.id?`<button class="done" data-a="done" data-id="${j.id}">Done</button>`:`<button class="nw" data-a="start" data-id="${j.id}">Take this</button>`];
   })):`<div class="empty">${d?'No finished edits yet.':'No videos waiting. When a shoot is marked done, it appears here by itself.'}</div>`);
 }
 function upView(k){
@@ -558,17 +558,20 @@ setInterval(tick,8000);document.addEventListener('visibilitychange',tick);
 /* ---------- install as app ---------- */
 let prompt_=null;
 const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-$('inst').classList.toggle('hide',!!isApp);
+const showInst=v=>['inst','inst2'].forEach(i=>$(i).classList.toggle('hide',!v));
+showInst(!isApp);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e});
-addEventListener('appinstalled',()=>{$('inst').classList.add('hide');$('insth').textContent='Installed. Open Work Portal from your desktop or home screen.';$('insth').classList.remove('hide')});
-$('inst').onclick=async()=>{
+addEventListener('appinstalled',()=>showInst(false));
+const install=async()=>{
   if(prompt_){const p=prompt_;prompt_=null;p.prompt();return}
-  const u=navigator.userAgent;
-  $('insth').textContent=/iPhone|iPad/.test(u)?'Open this page in Safari, tap the Share button, then "Add to Home Screen".'
-    :/Android/.test(u)?'Open this page in Chrome, tap the ⋮ menu, then "Add to Home screen" or "Install app".'
-    :'Open this page in Chrome or Edge. Click the install icon at the right end of the address bar, or find "Install" in the browser menu.';
-  $('insth').classList.remove('hide');
+  const u=navigator.userAgent,ip=/iPhone|iPad/.test(u),an=/Android/.test(u);
+  const st=ip?['Open this link in Safari.','Tap the Share button (square with an arrow).','Tap "Add to Home Screen", then "Add".']
+    :an?['Open this link in Chrome. If it opened inside WhatsApp, tap ⋮ and choose "Open in Chrome".','Tap ⋮ at the top right.','Tap "Add to Home screen" or "Install app", then "Install".']
+    :['Open this link in Chrome or Edge.','Click ⋮ (Chrome) or … (Edge) at the top right.','Chrome: "Cast, save and share", then "Install page as app". Edge: "Apps", then "Install this site as an app".'];
+  ask(`<h2>Install Work Portal</h2><ol style="padding-left:22px">${st.map(x=>`<li style="margin-top:8px">${esc(x)}</li>`).join('')}</ol><p class="meta">If it is already installed, open "Work Portal" from your desktop, Start menu or home screen.</p><label for="il">Link</label><input id="il" readonly value="${esc(location.origin+location.pathname)}">`);
+  $('df').querySelector('[data-close]').textContent='Close';
 };
+$('inst').onclick=$('inst2').onclick=install;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 (async()=>{names();token=store.get();if(token)try{await open_()}catch(e){if(token)$('le').textContent=e.message}})();
